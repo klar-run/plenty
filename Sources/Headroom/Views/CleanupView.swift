@@ -36,7 +36,7 @@ struct CleanupView: View {
                     title: "Cleanup",
                     message: "Find caches, logs and leftovers that apps can safely recreate.",
                     buttonTitle: "Scan",
-                    buttonIcon: "sparkles",
+                    buttonGlyph: .scan,
                     points: [
                         ("shield-check", "Only files apps can recreate"),
                         ("eye", "You review everything first"),
@@ -230,7 +230,7 @@ private struct InaccessibleNotice: View {
             }
             Spacer()
             if area.needsFullDiskAccess {
-                Button("Allow Access…") { model.openFullDiskAccessSettings() }
+                TintedButton(title: "Allow access…", icon: "lock-open", color: Palette.amber) { model.openFullDiskAccessSettings() }
             }
         }
         .padding(14)
@@ -445,7 +445,7 @@ private struct ActionBar: View {
 
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(count == 0 ? "Nothing selected" : "\(count) items selected")
+                Text(count == 0 ? "Nothing selected" : count == 1 ? "1 item selected" : "\(count) items selected")
                     .font(.headline)
                 Text(count == 0 ? "Choose what to remove." : "You'll confirm before anything is removed.")
                     .font(.caption)

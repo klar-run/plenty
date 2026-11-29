@@ -158,3 +158,49 @@ public final class LargeFileScanner: @unchecked Sendable {
         return MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
     }
 }
+
+// MARK: - File categories
+
+/// A plain-language type for a large file, from its extension. Used to break the results down
+/// and filter them ("Disk images 4.2 GB").
+public enum FileCategory: String, CaseIterable, Sendable {
+    case diskImages, installers, archives, videos, audio, images, documents, other
+
+    public var title: String {
+        switch self {
+        case .diskImages: "Disk images"
+        case .installers: "Installers"
+        case .archives: "Archives"
+        case .videos: "Videos"
+        case .audio: "Audio"
+        case .images: "Images"
+        case .documents: "Documents"
+        case .other: "Other"
+        }
+    }
+
+    public init(fileExtension ext: String) {
+        switch ext.lowercased() {
+        case "dmg", "iso", "img", "sparseimage", "sparsebundle", "toast", "vhd", "vhdx", "vmdk", "qcow2":
+            self = .diskImages
+        case "pkg", "mpkg", "exe", "msi", "apk", "aab", "ipa", "appimage", "deb", "rpm", "xip":
+            self = .installers
+        case "zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar", "zst", "lz4":
+            self = .archives
+        case "mov", "mp4", "m4v", "mkv", "avi", "webm", "wmv", "flv", "mpg", "mpeg", "mts", "m2ts", "braw", "r3d", "prproj":
+            self = .videos
+        case "mp3", "wav", "aif", "aiff", "flac", "m4a", "aac", "ogg", "logicx", "band":
+            self = .audio
+        case "jpg", "jpeg", "png", "heic", "tif", "tiff", "psd", "raw", "cr2", "cr3", "nef", "arw", "dng", "gif", "webp", "exr":
+            self = .images
+        case "pdf", "key", "pages", "numbers", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "sketch", "fig":
+            self = .documents
+        default:
+            self = .other
+        }
+    }
+}
+
+extension LargeFile {
+    public var category: FileCategory { FileCategory(fileExtension: url.pathExtension) }
+}

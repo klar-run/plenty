@@ -13,10 +13,11 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
 
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $model.columns) {
             SidebarRail()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 280)
                 .background { SidebarBackground() }
+                .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
                 switch model.route ?? .overview {
@@ -30,6 +31,16 @@ struct ContentView: View {
             .ambientBackground((model.route ?? .overview).theme)
             .toolbarBackground(.hidden, for: .windowToolbar)
             .modifier(HiddenWindowTitle())
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Button {
+                        model.toggleSidebar()
+                    } label: {
+                        Label("Sidebar", systemImage: "sidebar.left")
+                    }
+                    .help(model.columns == .detailOnly ? "Show sidebar (⌃⌘S)" : "Hide sidebar (⌃⌘S)")
+                }
+            }
         }
         .environment(\.pageTheme, (model.route ?? .overview).theme)
         .overlay {
@@ -42,6 +53,17 @@ struct ContentView: View {
         .task { await model.start() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshPermissions()
+            // Coming back to the app: re-measure if the numbers are more than 2 minutes old.
+            if let measured = model.lastMeasured, Date().timeIntervalSince(measured) > 120 {
+                Task { await model.diagnose() }
+            }
+        }
+        .task {
+            // Keep the numbers fresh while Headroom is in use.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                if NSApp.isActive { await model.diagnose() }
+            }
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.errorMessage != nil },
@@ -111,7 +133,7 @@ private struct RailItem: View {
             model.route = route
         } label: {
             HStack(spacing: 11) {
-                IconTile(icon: route.icon, theme: theme, size: 26)
+                IconTile(glyph: route.glyph, theme: theme, size: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(route.title)
                         .fontWeight(selected ? .semibold : .regular)
@@ -201,8 +223,8 @@ private struct FullDiskAccessHint: View {
             Text("Optional. Needed only to measure and empty the Trash.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Button("Open Settings…") { model.openFullDiskAccessSettings() }
-                .controlSize(.small)
+            TintedButton(title: "Open Settings…", icon: "lock-open", color: Palette.amber) { model.openFullDiskAccessSettings() }
+                .padding(.top, 2)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

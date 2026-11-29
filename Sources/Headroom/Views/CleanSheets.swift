@@ -28,7 +28,7 @@ struct CleanConfirmSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Clean \(Bytes.format(model.selectedBytes))?")
                         .font(.title3.weight(.semibold))
-                    Text("\(items.count) items from \(ListFormatter.localizedString(byJoining: categoryNames)).")
+                    Text("\(items.count == 1 ? "1 item" : "\(items.count) items") from \(ListFormatter.localizedString(byJoining: categoryNames)).")
                         .foregroundStyle(.secondary)
                 }
             }

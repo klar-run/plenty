@@ -34,6 +34,9 @@ struct LargeFileNotice: Identifiable {
 @Observable
 final class AppModel {
     var route: Route? = .overview
+    /// Sidebar visibility. Toggled with a SwiftUI animation (see toggleSidebar), because AppKit's
+    /// own toggle snaps the page into place when the sidebar reopens.
+    var columns = NavigationSplitViewVisibility.all
 
     // Overview + Memory
     var disk: DiskSnapshot?
@@ -102,7 +105,24 @@ final class AppModel {
         case "largeFiles": route = .largeFiles
         case "cleanupIdle": route = .cleanup
         case "memory": route = .memory
+        case "history": route = .history
+        case "largeFilesScan": route = .largeFiles; await scanLargeFiles()
         default: break
+        }
+        // HEADROOM_APPEARANCE=light|dark forces the appearance, to check both.
+        switch ProcessInfo.processInfo.environment["HEADROOM_APPEARANCE"] {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
+        // HEADROOM_TOGGLE_SIDEBAR=1 collapses the sidebar after 3 s and reopens it after 5 s.
+        if ProcessInfo.processInfo.environment["HEADROOM_TOGGLE_SIDEBAR"] != nil {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                toggleSidebar()
+                try? await Task.sleep(for: .seconds(2))
+                toggleSidebar()
+            }
         }
         // HEADROOM_WIDTH=<points> sizes the window, to check narrow layouts.
         if let width = ProcessInfo.processInfo.environment["HEADROOM_WIDTH"].flatMap(Double.init) {
@@ -110,6 +130,12 @@ final class AppModel {
         }
         #endif
         await diagnose()
+    }
+
+    func toggleSidebar() {
+        withAnimation(.snappy(duration: 0.32)) {
+            columns = columns == .detailOnly ? .all : .detailOnly
+        }
     }
 
     func refreshPermissions() {

@@ -11,6 +11,7 @@ struct HeadroomApp: App {
         BrandFont.register()
         #if DEBUG
         IntroExporter.runIfRequested()
+        GlyphSheetExporter.runIfRequested()
         #endif
     }
 
@@ -25,6 +26,10 @@ struct HeadroomApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .sidebar) {
+                Button(model.columns == .detailOnly ? "Show Sidebar" : "Hide Sidebar") { model.toggleSidebar() }
+                    .keyboardShortcut("s", modifiers: [.control, .command])
+            }
             CommandMenu("Mac") {
                 Button("Measure Again") { Task { await model.diagnose() } }
                     .keyboardShortcut("r")

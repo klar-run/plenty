@@ -61,13 +61,13 @@ extension Route {
         }
     }
 
-    var icon: String {
+    var glyph: BrandGlyph.Kind {
         switch self {
-        case .overview: "gauge"
-        case .memory: "memory-stick"
-        case .cleanup: "sparkles"
-        case .largeFiles: "file-search"
-        case .history: "history"
+        case .overview: .overview
+        case .memory: .memory
+        case .cleanup: .cleanup
+        case .largeFiles: .largeFiles
+        case .history: .history
         }
     }
 
@@ -273,12 +273,12 @@ extension View {
 
 /// A small gradient tile with a white Lucide icon, like System Settings but brighter.
 struct IconTile: View {
-    let icon: String
+    let glyph: BrandGlyph.Kind
     let theme: PageTheme
     var size: CGFloat = 22
 
     var body: some View {
-        Icon(icon, size: size * 0.6, weight: 2.25)
+        BrandGlyph(glyph, size: size * 0.66, dim: 0.45)
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(theme.gradient, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
@@ -342,7 +342,7 @@ struct RingGauge<Center: View>: View {
 /// The big round call to action (Scan, Find): a lit disc inside a meter scale.
 struct HeroButton: View {
     let title: String
-    let icon: String
+    let glyph: BrandGlyph.Kind
     let theme: PageTheme
     var diameter: CGFloat = 176
     let action: () -> Void
@@ -364,7 +364,7 @@ struct HeroButton: View {
                     .shadow(color: theme.primary.opacity(hovering ? 0.7 : 0.45), radius: hovering ? 26 : 16, y: 6)
                     .padding(26)
                 VStack(spacing: 6) {
-                    Icon(icon, size: diameter * 0.17, weight: 2.1)
+                    BrandGlyph(glyph, size: diameter * 0.2, dim: 0.5)
                     Text(title)
                         .font(.readout(diameter * 0.085, weight: .bold))
                 }
@@ -460,7 +460,7 @@ struct ScanningRing: View {
                     .fill(theme.primary.opacity(0.08))
                     .overlay(Circle().strokeBorder(theme.primary.opacity(0.18), lineWidth: 1))
                     .padding(34)
-                Icon("scan-search", size: diameter * 0.22, weight: 1.75)
+                BrandGlyph(.scan, size: diameter * 0.24, dim: 0.35)
                     .foregroundStyle(theme.gradient)
             }
             .frame(width: diameter, height: diameter)
@@ -484,7 +484,7 @@ struct ActionLanding: View {
     let title: String
     let message: String
     let buttonTitle: String
-    let buttonIcon: String
+    let buttonGlyph: BrandGlyph.Kind
     let points: [(icon: String, text: String)]
     let action: () -> Void
 
@@ -499,7 +499,7 @@ struct ActionLanding: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 460)
             }
-            HeroButton(title: buttonTitle, icon: buttonIcon, theme: theme, action: action)
+            HeroButton(title: buttonTitle, glyph: buttonGlyph, theme: theme, action: action)
                 .padding(.vertical, 6)
             HStack(spacing: 0) {
                 ForEach(Array(points.enumerated()), id: \.offset) { index, point in

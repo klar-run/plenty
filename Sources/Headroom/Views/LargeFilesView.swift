@@ -6,9 +6,14 @@ import SwiftUI
 struct LargeFilesView: View {
     @Environment(AppModel.self) private var model
     @State private var selection = Set<LargeFile.ID>()
-    @State private var sortOrder = [KeyPathComparator(\LargeFile.size, order: .reverse)]
+    @State private var sort = SortOrder.size
+    @State private var category: FileCategory?
     @State private var search = ""
     @State private var pendingICloud: [LargeFile] = []
+
+    enum SortOrder: String, CaseIterable {
+        case size = "Size", lastUsed = "Least recently used", name = "Name"
+    }
 
     private static let thresholds: [(label: String, bytes: Int64)] = [
         ("Over 100 MB", 100_000_000), ("Over 500 MB", 500_000_000), ("Over 1 GB", 1_000_000_000), ("Over 5 GB", 5_000_000_000),
@@ -28,7 +33,7 @@ struct LargeFilesView: View {
                     title: "Large Files",
                     message: "Find big videos, disk images, archives and old downloads you may have forgotten.",
                     buttonTitle: "Find",
-                    buttonIcon: "file-search",
+                    buttonGlyph: .largeFiles,
                     points: [
                         ("user-round", "Only your own files"),
                         ("hand", "Nothing selected for you"),
@@ -37,21 +42,16 @@ struct LargeFilesView: View {
                 ) {
                     Task { await model.scanLargeFiles() }
                 }
-            } else if rows.isEmpty {
-                if search.isEmpty {
-                    EmptyState(icon: "circle-check", theme: .largeFiles, title: "No files \(thresholdLabel.lowercased())",
-                               message: "Try a smaller size in the toolbar.")
-                } else {
-                    ContentUnavailableView.search(text: search)
-                }
+            } else if model.largeFiles.isEmpty {
+                EmptyState(icon: "circle-check", theme: .largeFiles, title: "No files \(thresholdLabel.lowercased())",
+                           message: "Try a smaller size in the toolbar.")
             } else {
-                table
+                results
             }
         }
         .topScrollFade()
         .navigationTitle("Large Files")
-        .pageStatus(subtitle)
-        .searchable(text: $search, placement: .toolbar, prompt: "Filter")
+        .searchable(text: $search, placement: .toolbar, prompt: "Filter by name or folder")
         .toolbar {
             ToolbarItem {
                 Picker("Size", selection: $model.largeFileMinimum) {
@@ -74,6 +74,10 @@ struct LargeFilesView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .animation(.snappy(duration: 0.2), value: model.largeFileNotice?.id)
+        .animation(.snappy(duration: 0.2), value: selection.isEmpty)
+        .onChange(of: model.largeFiles.map(\.id)) { _, ids in
+            selection.formIntersection(ids)
+        }
         .confirmationDialog(
             "Delete from iCloud Drive?",
             isPresented: Binding(get: { !pendingICloud.isEmpty }, set: { if !$0 { pendingICloud = [] } })
@@ -88,77 +92,81 @@ struct LargeFilesView: View {
         }
     }
 
-    // MARK: - Table
+    // MARK: - Results
 
-    private var table: some View {
-        Table(rows, selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Name", value: \.name) { file in
-                HStack(spacing: 8) {
-                    FileIcon(path: file.url.path)
-                    Text(file.name).lineLimit(1).truncationMode(.middle)
-                    if file.isInICloud {
-                        Icon("cloud", size: 14, weight: 2.2)
+    private var results: some View {
+        let files = rows
+        let largest = model.largeFiles.map(\.size).max() ?? 1
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                LargeFilesSummary(files: model.largeFiles, category: $category)
+
+                VStack(spacing: 0) {
+                    listHeader(count: files.count)
+                    Divider()
+                    if files.isEmpty {
+                        Text(search.isEmpty ? "No \(category?.title.lowercased() ?? "files") here." : "No files match “\(search)”.")
                             .foregroundStyle(.secondary)
-                            .help("Stored in iCloud Drive")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 28)
+                    } else {
+                        LazyVStack(spacing: 2) {
+                            ForEach(files) { file in
+                                LargeFileRow(
+                                    file: file,
+                                    largest: largest,
+                                    isSelected: selection.contains(file.id),
+                                    onToggle: { toggle(file) },
+                                    onTrash: { request([file]) })
+                                .contextMenu { contextMenu(for: file) }
+                            }
+                        }
+                        .padding(6)
                     }
                 }
+                .glassSurface(cornerRadius: 16)
             }
-            .width(min: 220, ideal: 320)
+            .padding(28)
+            .padding(.bottom, 72)
+            .frame(maxWidth: 940, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-            TableColumn("Size", value: \.size) { file in
-                Text(Bytes.format(file.size)).monospacedDigit()
-            }
-            .width(min: 70, ideal: 80)
+    private func listHeader(count: Int) -> some View {
+        let visibleIDs = Set(rows.map(\.id))
+        let allSelected = !visibleIDs.isEmpty && visibleIDs.isSubset(of: selection)
 
-            TableColumn("Last Opened", value: \.lastUsedSortKey) { file in
-                Text(lastUsed(file)).foregroundStyle(.secondary)
-            }
-            .width(min: 90, ideal: 110)
-
-            TableColumn("Where", value: \.url.path) { file in
-                Text(location(file))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .help(file.url.deletingLastPathComponent().path)
-            }
-            .width(min: 100, ideal: 180)
-
-            TableColumn("Kind", value: \.kind) { file in
-                Text(file.kind).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .width(min: 70, ideal: 110)
-
-            TableColumn("") { file in
-                HStack(spacing: 2) {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([file.url])
-                    } label: {
-                        Icon("search", size: 14, weight: 2.2)
-                    }
-                    .help("Show in Finder")
-                    Button {
-                        request([file])
-                    } label: {
-                        Icon("trash-2", size: 14, weight: 2.2).foregroundStyle(Palette.coral)
-                    }
-                    .help("Move to Trash")
+        return HStack(spacing: 12) {
+            Text(count == 1 ? "1 file" : "\(count) files")
+                .font(.headline)
+            Spacer()
+            if count > 0 {
+                Button(allSelected ? "Select none" : "Select all") {
+                    if allSelected { selection.subtract(visibleIDs) } else { selection.formUnion(visibleIDs) }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.link)
             }
-            .width(52)
+            Picker("Sort", selection: $sort) {
+                ForEach(SortOrder.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .labelsHidden()
         }
-        .scrollContentBackground(.hidden)
-        .contextMenu(forSelectionType: LargeFile.ID.self) { ids in
-            let files = model.largeFiles.filter { ids.contains($0.id) }
-            Button("Open") { files.forEach { NSWorkspace.shared.open($0.url) } }
-            Button("Quick Look") { QuickLook.show(files.map(\.url)) }
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(files.map(\.url)) }
-            Divider()
-            Button(files.count == 1 ? "Move to Trash" : "Move \(files.count) Files to Trash") { request(files) }
-        } primaryAction: { ids in
-            QuickLook.show(model.largeFiles.filter { ids.contains($0.id) }.map(\.url))
-        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    @ViewBuilder
+    private func contextMenu(for file: LargeFile) -> some View {
+        let files = selection.contains(file.id) ? selectedFiles : [file]
+        Button("Open") { files.forEach { NSWorkspace.shared.open($0.url) } }
+        Button("Quick Look") { QuickLook.show(files.map(\.url)) }
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(files.map(\.url)) }
+        Divider()
+        Button(files.count == 1 ? "Move to Trash" : "Move \(files.count) Files to Trash") { request(files) }
     }
 
     // MARK: - Bottom bar
@@ -167,7 +175,7 @@ struct LargeFilesView: View {
     private var bottomBar: some View {
         if let notice = model.largeFileNotice {
             NoticeBar(icon: "trash-2", message: notice.message + " Empty the Trash to free the space.") {
-                Button("Undo") { model.undoLargeFileNotice() }
+                TintedButton(title: "Undo", icon: "undo-2", color: PageTheme.largeFiles.primary) { model.undoLargeFileNotice() }
                 Button {
                     model.largeFileNotice = nil
                 } label: {
@@ -177,14 +185,31 @@ struct LargeFilesView: View {
                 .help("Dismiss")
             }
         } else if !selectedFiles.isEmpty {
-            NoticeBar(icon: "circle-check",
-                      message: "\(selectedFiles.count) selected · \(Bytes.format(selectedFiles.reduce(0) { $0 + $1.size }))") {
-                Button("Move to Trash") { request(selectedFiles) }
-                    .buttonStyle(.borderedProminent)
+            let bytes = selectedFiles.reduce(Int64(0)) { $0 + $1.size }
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(selectedFiles.count == 1 ? "1 file selected" : "\(selectedFiles.count) files selected")
+                        .font(.headline)
+                    Text("They go to the Trash, so you can undo.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                TintedButton(title: "Deselect", color: .secondary) { selection.removeAll() }
+                GradientPillButton(title: "Move \(Bytes.format(bytes)) to Trash", icon: "trash-2", theme: .largeFiles) {
+                    request(selectedFiles)
+                }
             }
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .padding(.vertical, 10)
+            .glassSurface(cornerRadius: 22)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if !model.largeFileDeniedFolders.isEmpty {
             NoticeBar(icon: "lock", message: "macOS didn't allow access to \(model.largeFileDeniedFolders.count) folder(s), so they weren't searched.") {
-                Button("Allow Access…") { model.openFullDiskAccessSettings() }
+                TintedButton(title: "Allow access…", icon: "lock-open", color: PageTheme.largeFiles.primary) { model.openFullDiskAccessSettings() }
             }
         }
     }
@@ -192,24 +217,28 @@ struct LargeFilesView: View {
     // MARK: - Helpers
 
     private var rows: [LargeFile] {
-        let filtered = search.isEmpty ? model.largeFiles : model.largeFiles.filter {
-            $0.name.localizedCaseInsensitiveContains(search) || $0.url.path.localizedCaseInsensitiveContains(search)
+        var files = model.largeFiles
+        if let category { files = files.filter { $0.category == category } }
+        if !search.isEmpty {
+            files = files.filter { $0.name.localizedCaseInsensitiveContains(search) || $0.url.path.localizedCaseInsensitiveContains(search) }
         }
-        return filtered.sorted(using: sortOrder)
+        switch sort {
+        case .size: return files.sorted { $0.size > $1.size }
+        case .lastUsed: return files.sorted { $0.lastUsedSortKey < $1.lastUsedSortKey }
+        case .name: return files.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
     }
 
     private var selectedFiles: [LargeFile] {
         model.largeFiles.filter { selection.contains($0.id) }
     }
 
-    private var thresholdLabel: String {
-        Self.thresholds.first { $0.bytes == model.largeFileMinimum }?.label ?? "Over \(Bytes.format(model.largeFileMinimum))"
+    private func toggle(_ file: LargeFile) {
+        if selection.contains(file.id) { selection.remove(file.id) } else { selection.insert(file.id) }
     }
 
-    private var subtitle: String {
-        guard model.largeFilesScanned, !model.isScanningLargeFiles else { return "" }
-        let total = model.largeFiles.reduce(Int64(0)) { $0 + $1.size }
-        return "\(model.largeFiles.count) files · \(Bytes.format(total))"
+    private var thresholdLabel: String {
+        Self.thresholds.first { $0.bytes == model.largeFileMinimum }?.label ?? "Over \(Bytes.format(model.largeFileMinimum))"
     }
 
     private func request(_ files: [LargeFile]) {
@@ -220,28 +249,185 @@ struct LargeFilesView: View {
             Task { await model.trash(files) }
         }
     }
+}
 
-    private func lastUsed(_ file: LargeFile) -> String {
-        if let opened = file.lastOpened { return opened.formatted(.relative(presentation: .named)) }
-        if let modified = file.modified { return "Never · added " + modified.formatted(.dateTime.month(.abbreviated).year()) }
-        return "Unknown"
+// MARK: - Summary
+
+extension FileCategory {
+    var color: Color {
+        switch self {
+        case .diskImages: Palette.sky
+        case .installers: Palette.amber
+        case .archives: Palette.coral
+        case .videos: Palette.magenta
+        case .audio: Palette.violet
+        case .images: Palette.green
+        case .documents: Palette.blue
+        case .other: Palette.slate
+        }
+    }
+}
+
+/// Total found, a meter broken down by type, and type chips that filter the list.
+private struct LargeFilesSummary: View {
+    let files: [LargeFile]
+    @Binding var category: FileCategory?
+
+    var body: some View {
+        let total = files.reduce(Int64(0)) { $0 + $1.size }
+        let groups = FileCategory.allCases.compactMap { c -> (category: FileCategory, size: Int64, count: Int)? in
+            let members = files.filter { $0.category == c }
+            return members.isEmpty ? nil : (c, members.reduce(0) { $0 + $1.size }, members.count)
+        }.sorted { $0.size > $1.size }
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                CountUpBytes(value: total)
+                    .font(.readout(40, weight: .bold))
+                    .foregroundStyle(PageTheme.largeFiles.gradient)
+                Text(files.count == 1 ? "in 1 large file" : "in \(files.count) large files")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+
+            SegmentedMeter(layers: groups.map {
+                MeterLayer(value: Double($0.size) / Double(max(total, 1)), colors: [$0.category.color, $0.category.color.opacity(0.8)])
+            }, segments: 64, spacing: 3, corner: 2, glow: false)
+            .frame(height: 10)
+
+            FlowLayout(spacing: 8, lineSpacing: 8) {
+                chip(title: "All", color: nil, size: total, isOn: category == nil) { category = nil }
+                ForEach(groups, id: \.category) { group in
+                    chip(title: group.category.title, color: group.category.color, size: group.size, isOn: category == group.category) {
+                        category = category == group.category ? nil : group.category
+                    }
+                }
+            }
+        }
     }
 
-    private func location(_ file: LargeFile) -> String {
+    private func chip(title: String, color: Color?, size: Int64, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                if let color {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous).fill(color).frame(width: 10, height: 10)
+                }
+                Text(title)
+                Text(Bytes.format(size)).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .font(.callout)
+            .padding(.horizontal, 11)
+            .frame(height: 28)
+            .background(isOn ? (color ?? PageTheme.largeFiles.primary).opacity(0.2) : Color.primary.opacity(0.05), in: Capsule())
+            .overlay(Capsule().strokeBorder(isOn ? (color ?? PageTheme.largeFiles.primary).opacity(0.6) : .clear, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .animation(.easeOut(duration: 0.15), value: isOn)
+    }
+}
+
+// MARK: - Row
+
+private struct LargeFileRow: View {
+    let file: LargeFile
+    let largest: Int64
+    let isSelected: Bool
+    let onToggle: () -> Void
+    let onTrash: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Toggle("", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+            FileIcon(path: file.url.path, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(file.name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if file.isInICloud {
+                        Icon("cloud", size: 13, weight: 2.2)
+                            .foregroundStyle(.secondary)
+                            .help("Stored in iCloud Drive")
+                    }
+                }
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 12)
+            if hovering {
+                HStack(spacing: 2) {
+                    iconButton("eye", help: "Quick Look") { QuickLook.show([file.url]) }
+                    iconButton("folder-open", help: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+                    iconButton("trash-2", help: "Move to Trash", tint: Palette.coral, action: onTrash)
+                }
+                .transition(.opacity)
+            }
+            VStack(alignment: .trailing, spacing: 5) {
+                Text(Bytes.format(file.size))
+                    .monospacedDigit()
+                SegmentedMeter(layers: [MeterLayer(value: max(0.04, Double(file.size) / Double(max(largest, 1))),
+                                                   colors: [PageTheme.largeFiles.primary, PageTheme.largeFiles.secondary])],
+                               segments: 14, spacing: 1.5, corner: 1, glow: false, animated: false)
+                    .frame(width: 84, height: 4)
+            }
+            .frame(width: 96, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            isSelected ? PageTheme.largeFiles.primary.opacity(0.12) : hovering ? Color.primary.opacity(0.05) : .clear,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { QuickLook.show([file.url]) }
+        .onTapGesture(perform: onToggle)
+        .onHover { over in withAnimation(.easeOut(duration: 0.12)) { hovering = over } }
+        .help(file.url.path)
+    }
+
+    private var detail: String {
         let folder = file.url.deletingLastPathComponent().path
         let home = NSHomeDirectory()
-        return folder.hasPrefix(home) ? "~" + folder.dropFirst(home.count) : folder
+        let location = folder.hasPrefix(home) ? "~" + folder.dropFirst(home.count) : folder
+        let used: String
+        if let opened = file.lastOpened {
+            used = "Opened " + opened.formatted(.relative(presentation: .named))
+        } else if let modified = file.modified {
+            used = "Never opened, added " + modified.formatted(.dateTime.month(.abbreviated).year())
+        } else {
+            used = file.kind
+        }
+        return "\(location) · \(used)"
+    }
+
+    private func iconButton(_ icon: String, help: String, tint: Color = .secondary, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Icon(icon, size: 15, weight: 2.2)
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }
 
 private struct FileIcon: View {
     let path: String
+    var size: CGFloat = 18
     @MainActor private static var cache: [String: NSImage] = [:]
 
     var body: some View {
         Image(nsImage: icon)
             .resizable()
-            .frame(width: 18, height: 18)
+            .frame(width: size, height: size)
     }
 
     private var icon: NSImage {
