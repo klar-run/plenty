@@ -186,17 +186,22 @@ struct FlowLayout: Layout {
     var lineSpacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        // SwiftUI probes the minimum width with a zero proposal. Answer with the widest
-        // single item (on one line, so the window's minimum height isn't inflated either).
-        // Answering with the full one-line width would stop the page from ever narrowing.
-        if proposal.width == 0 {
-            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-            return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
+        Self.size(of: subviews.map { $0.sizeThatFits(.unspecified) }, width: proposal.width,
+                  spacing: spacing, lineSpacing: lineSpacing)
+    }
+
+    /// The size of `items` laid out left to right, wrapping at `width`. Pure, so it's testable.
+    ///
+    /// SwiftUI probes the minimum width with a zero proposal. That answers with the widest single
+    /// item (on one line, so the window's minimum height isn't inflated either). Answering with
+    /// the full one-line width would stop the page from ever narrowing.
+    static func size(of items: [CGSize], width: CGFloat?, spacing: CGFloat, lineSpacing: CGFloat) -> CGSize {
+        if width == 0 {
+            return CGSize(width: items.map(\.width).max() ?? 0, height: items.map(\.height).max() ?? 0)
         }
-        let limit = proposal.width ?? .infinity
+        let limit = width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, widest: CGFloat = 0
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+        for size in items {
             if x > 0, x + size.width > limit {
                 y += lineHeight + lineSpacing
                 x = 0

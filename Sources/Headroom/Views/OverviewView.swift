@@ -199,6 +199,9 @@ private struct DiskHeadroomPanel: View {
         }
         .padding(24)
         .glassSurface(cornerRadius: 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Disk headroom")
+        .accessibilityValue("\(Bytes.format(disk.available)) available of \(Bytes.format(disk.total)). It gets tight below \(Bytes.format(warningLimit)).")
     }
 }
 
@@ -305,6 +308,11 @@ private struct StatCard: View {
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onHover { over in withAnimation(.easeOut(duration: 0.15)) { hovering = over } }
         .onTapGesture { action?() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(value), \(caption)")
+        .accessibilityAddTraits(action != nil ? .isButton : [])
+        .accessibilityAction { action?() }
     }
 }
 

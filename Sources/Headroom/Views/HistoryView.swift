@@ -119,7 +119,7 @@ private struct SessionHeader: View {
         var parts = ["\(count) \(count == 1 ? "item" : "items")", Bytes.format(session.removedBytes)]
         parts.append(session.mode == .moveToTrash ? "moved to Trash" : "deleted permanently")
         if let measured = session.measuredFreed {
-            parts.append("disk available \(CleanResultSheetText.change(measured)) (measured)")
+            parts.append("disk available \(MeasuredChange.text(measured)) (measured)")
         }
         return parts.joined(separator: " · ")
     }

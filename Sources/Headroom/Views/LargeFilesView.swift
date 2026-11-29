@@ -73,6 +73,18 @@ struct LargeFilesView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .background {
+            // Finder's shortcuts for the selected files: ⌘Y Quick Look, ⌘⌫ Move to Trash.
+            Group {
+                Button("Quick Look") { QuickLook.show(selectedFiles.map(\.url)) }
+                    .keyboardShortcut("y", modifiers: .command)
+                Button("Move to Trash") { request(selectedFiles) }
+                    .keyboardShortcut(.delete, modifiers: .command)
+            }
+            .disabled(selectedFiles.isEmpty)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
         .animation(.snappy(duration: 0.2), value: model.largeFileNotice?.id)
         .animation(.snappy(duration: 0.2), value: selection.isEmpty)
         .onChange(of: model.largeFiles.map(\.id)) { _, ids in
@@ -390,6 +402,16 @@ private struct LargeFileRow: View {
         .onTapGesture(perform: onToggle)
         .onHover { over in withAnimation(.easeOut(duration: 0.12)) { hovering = over } }
         .help(file.url.path)
+        // VoiceOver: one element per file, with the hover buttons as named actions.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(file.name)
+        .accessibilityValue("\(Bytes.format(file.size)), \(detail)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Selects the file")
+        .accessibilityAction { onToggle() }
+        .accessibilityAction(named: "Quick Look") { QuickLook.show([file.url]) }
+        .accessibilityAction(named: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+        .accessibilityAction(named: "Move to Trash", onTrash)
     }
 
     private var detail: String {

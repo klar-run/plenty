@@ -210,7 +210,7 @@ struct CleanResultSheet: View {
                     readout(label: "Disk available before", value: Bytes.format(before), detail: nil)
                     divider
                     readout(label: freedHere ? "Disk available now" : "Disk available after", value: Bytes.format(now),
-                            detail: CleanResultSheetText.change(now - before) + ", measured")
+                            detail: MeasuredChange.text(now - before) + ", measured")
                 }
             }
             .padding(.vertical, 16)
@@ -386,16 +386,5 @@ struct CleanResultSheet: View {
             return "macOS freed less than the files' size. Some of the data may be shared with other files (APFS clones), or held by a local Time Machine snapshot until macOS needs the space. Other apps also write to disk while you clean."
         }
         return nil
-    }
-}
-
-/// Wording for a measured change in free space.
-enum CleanResultSheetText {
-    /// Changes this small are other apps writing to disk while we cleaned, not the cleanup.
-    /// Showing "−66 KB" next to "Removed" reads as if cleaning used space.
-    static let noiseThreshold: Int64 = 10 * 1_000_000
-
-    static func change(_ delta: Int64) -> String {
-        abs(delta) < noiseThreshold ? "no change" : Bytes.signed(delta)
     }
 }

@@ -525,13 +525,7 @@ final class AppModel {
     /// Earlier cleanups whose items are no longer in the Trash can't be restored any more.
     private func markPurgedIfGone() {
         let now = Date()
-        for s in sessions.indices {
-            for i in sessions[s].items.indices where sessions[s].items[i].isRestorable {
-                if let path = sessions[s].items[i].trashedPath, !FileManager.default.fileExists(atPath: path) {
-                    sessions[s].items[i].purgedAt = now
-                }
-            }
-        }
+        for i in sessions.indices { sessions[i].markMissingAsPurged(now: now) }
     }
 
     /// Permanently deletes this session's items from the Trash to free the space now.

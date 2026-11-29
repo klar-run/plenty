@@ -21,6 +21,12 @@ let package = Package(
             dependencies: ["HeadroomCore"],
             path: "Tests/HeadroomCoreTests"
         ),
+        // Layout and wording in the app itself.
+        .testTarget(
+            name: "HeadroomAppTests",
+            dependencies: ["Headroom"],
+            path: "Tests/HeadroomAppTests"
+        ),
     ],
     swiftLanguageModes: [.v5]
 )

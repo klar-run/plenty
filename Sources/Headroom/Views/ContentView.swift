@@ -204,7 +204,10 @@ private struct RailItem: View {
         .keyboardShortcut(shortcut, modifiers: .command)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: selected)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(route.title)
+        .accessibilityValue(reading ?? "")
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }
 
     /// The section's live measurement, shown beside its name.

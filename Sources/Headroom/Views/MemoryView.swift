@@ -236,6 +236,9 @@ private struct MemoryMeterPanel: View {
         }
         .padding(24)
         .glassSurface(cornerRadius: 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Memory in use")
+        .accessibilityValue("\(Bytes.format(Int64(memory.used))) of \(Bytes.format(Int64(memory.physical))): \(Bytes.format(Int64(apps))) apps and system, \(Bytes.format(Int64(compressed))) compressed, \(Bytes.format(Int64(available))) available. " + (memory.swapUsed > 0 ? "\(Bytes.format(Int64(memory.swapUsed))) swapped to disk." : "No swap."))
     }
 
     private func legend(color: Color, title: String, value: Int64) -> some View {

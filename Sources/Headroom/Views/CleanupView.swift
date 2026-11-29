@@ -212,6 +212,9 @@ private struct CategoryBar: View {
             MeterLayer(value: Double($0.size) / total, colors: [$0.category.color, $0.category.color.opacity(0.8)])
         }, segments: 64, spacing: 3, corner: 2, glow: false)
         .frame(height: 10)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Removable space by category")
+        .accessibilityValue(segments.map { "\($0.category.info.title) \(Bytes.format($0.size))" }.joined(separator: ", "))
     }
 }
 
