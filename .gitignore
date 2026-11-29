@@ -1,0 +1,9 @@
+.build/
+build/
+.DS_Store
+*.xcodeproj/
+.swiftpm/
+
+# Intermediate frames and scratch files from the intro renders
+brag-output/work/
+brag-output/brag-with-music.mp4

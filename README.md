@@ -1,0 +1,80 @@
+# Headroom
+
+*Space and speed, measured.* A Mac cleaner that measures first, fixes only what's actually
+wrong, and can undo what it removes.
+
+- Product requirements: [PRD.md](PRD.md)
+- Brand: [BRAND.md](BRAND.md)
+- Research on how CleanMyMac cleans safely: [research/cleanmymac-safe-cleaning.md](research/cleanmymac-safe-cleaning.md)
+
+## Status: v0.1 (PRD milestone M1)
+
+| PRD feature | State |
+|---|---|
+| **F1 Diagnose**: disk, memory pressure, swap, CPU by app, background items, plus a verdict with evidence | ✅ |
+| **F2 Safe Cleanup**: app caches, app logs, old crash reports, incomplete downloads, damaged preference files, broken launch agents, Trash | ✅ Safe tier only |
+| **F7 Undo**: Move to Trash by default, restore from History, "Free Space" to purge | ✅ via the Trash (no separate quarantine folder yet) |
+| **F8 Results**: before and after disk space, measured, not summed | ✅ |
+| **F3 Large Files**: your own files over 100 MB (adjustable). Never apps, app data, hidden folders or packages. Move to Trash one by one with Undo, Quick Look, and an iCloud warning | ✅ (list view; visual map later) |
+| **Memory**: pressure, compressed memory and swap, apps ranked by memory, Quit with the freed amount measured. No "purge" (see PRD §9) | ✅ |
+| F2 Review tier and developer pack (Yarn, Xcode, Docker…) | M2 |
+| F4 Background Items manager, F5 Process actions | M3 (Overview already offers right-click Quit) |
+| Privileged helper, system caches, F6 Uninstaller | M4 |
+| Signed remote rules updates, "This broke something" reports | M5 |
+
+## Build and run
+
+Requires macOS 14+ and Xcode 16+ (Swift 6 toolchain).
+
+```sh
+swift test                 # safety tests (path guard, scanner, cleaner, diagnosis)
+scripts/build-app.sh       # → build/Headroom.app (ad-hoc signed)
+open build/Headroom.app
+```
+
+During development you can also run `swift run Headroom`. In debug builds,
+`HEADROOM_ROUTE=cleanup` opens straight into a (read-only) scan.
+
+## How it stays safe
+
+1. **Allow-list only.** The scanner looks at seven fixed folders and offers only their direct
+   children. See `Scanner.root(for:)`.
+2. **Rules database.** `Sources/HeadroomCore/Rules/BuiltInRules.swift` holds the deny-list, cache and
+   log exclusions (Apple's caches, Spotify, dev tool caches), app aliases and cost labels. It is
+   compiled into the signed binary.
+3. **Path guard.** Before every delete and every restore, the path is re-resolved (symlinks
+   included). It must be a direct child of its category's folder and must not resolve into a
+   protected location. A symlink in Caches that points at ~/Documents is refused (there's a test
+   for this).
+4. **Delete-time checks.** An item is skipped if it changed since the scan, if its app is open,
+   or if it's already gone. Open apps can be quit (with consent) and reopened afterwards.
+5. **Undo by default.** Items go to the Trash and can be restored from History. Deleting
+   permanently is an explicit opt-in per clean. Emptying the Trash is labelled as permanent.
+6. **Honest numbers.** Freed space is the measured change in the volume's available space. When
+   that's less than the files' size (Trash, APFS clones, snapshots), the result sheet says why.
+
+## Known gaps (v0.1)
+
+- **No open-file check yet.** Only the "app is open" check is done. A cache used by a background
+  daemon of a closed app could still be removed. That's low risk, because caches are recreatable,
+  but it doesn't yet meet PRD §7.2.
+- **Restoring needs Full Disk Access on some systems**, because macOS protects `~/.Trash`. The
+  app says so and points to Finder's Put Back instead.
+- **Process list covers your own processes only.** System daemons owned by root aren't shown
+  (no privileged helper yet).
+- **Disk thresholds are heuristics** (below 20 GB, or 10% on small disks) until the PRD §12
+  benchmarks are done.
+- Not notarized: the build is ad-hoc signed for local use.
+
+## Layout
+
+```
+Sources/HeadroomCore/      No UI. Everything that measures or touches files.
+  Rules/                   Rules + PathGuard (deny-list, direct-child check)
+  System/                  Disk, memory, process sampling, launch items, permissions
+  Cleanup/                 Scanner, Cleaner (delete/restore/purge), history store
+  Diagnosis/               Findings with evidence, no scores
+Sources/Headroom/          SwiftUI app (Overview, Cleanup, History, Settings)
+Tests/HeadroomCoreTests/   Safety tests
+scripts/                   build-app.sh, make-icon.sh/.swift
+```
