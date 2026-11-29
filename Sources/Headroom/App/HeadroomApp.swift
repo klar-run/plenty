@@ -25,6 +25,7 @@ struct HeadroomApp: App {
         .defaultSize(width: 980, height: 680)
         .windowToolbarStyle(.unified)
         .commands {
+            AboutCommand()
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .sidebar) {
                 Button(model.columns == .detailOnly ? "Show Sidebar" : "Hide Sidebar") { model.toggleSidebar() }
@@ -60,4 +61,18 @@ enum Brand {
     static let tagline = "Space and speed, measured."
     /// Headroom Teal. Used sparingly: tint, primary actions, the app icon.
     static let tint = Palette.teal
+}
+
+/// Headroom → About Headroom opens Settings on its About tab instead of the stock panel.
+struct AboutCommand: Commands {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About \(Brand.name)") {
+                UserDefaults.standard.set(SettingsView.Tab.about.rawValue, forKey: "settingsTab")
+                openSettings()
+            }
+        }
+    }
 }

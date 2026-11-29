@@ -170,6 +170,18 @@ public struct RemovedItem: Codable, Hashable, Sendable, Identifiable {
     public var purgedAt: Date?
 
     public var isRestorable: Bool { trashedPath != nil && restoredAt == nil && purgedAt == nil }
+
+    public init(id: UUID = UUID(), name: String, category: CategoryID, originalPath: String, trashedPath: String?,
+                size: Int64, restoredAt: Date? = nil, purgedAt: Date? = nil) {
+        self.id = id
+        self.name = name
+        self.category = category
+        self.originalPath = originalPath
+        self.trashedPath = trashedPath
+        self.size = size
+        self.restoredAt = restoredAt
+        self.purgedAt = purgedAt
+    }
 }
 
 public struct SkippedItem: Hashable, Sendable, Identifiable {
@@ -177,6 +189,12 @@ public struct SkippedItem: Hashable, Sendable, Identifiable {
     public let name: String
     public let path: String
     public let reason: String
+
+    public init(name: String, path: String, reason: String) {
+        self.name = name
+        self.path = path
+        self.reason = reason
+    }
 }
 
 public struct CleanSession: Codable, Identifiable, Sendable, Hashable {
@@ -196,10 +214,26 @@ public struct CleanSession: Codable, Identifiable, Sendable, Hashable {
         guard let availableBefore, let availableAfter else { return nil }
         return availableAfter - availableBefore
     }
+
+    public init(id: UUID = UUID(), date: Date, mode: DeletionMode, items: [RemovedItem],
+                availableBefore: Int64?, availableAfter: Int64?, skippedCount: Int) {
+        self.id = id
+        self.date = date
+        self.mode = mode
+        self.items = items
+        self.availableBefore = availableBefore
+        self.availableAfter = availableAfter
+        self.skippedCount = skippedCount
+    }
 }
 
 public struct CleanOutcome: Sendable, Identifiable {
     public var id: UUID { session.id }
     public let session: CleanSession
     public let skipped: [SkippedItem]
+
+    public init(session: CleanSession, skipped: [SkippedItem]) {
+        self.session = session
+        self.skipped = skipped
+    }
 }

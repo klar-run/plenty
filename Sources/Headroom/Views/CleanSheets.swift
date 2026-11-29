@@ -14,96 +14,170 @@ struct CleanConfirmSheet: View {
         let openApps = model.openApps(for: items)
         let openBytes = model.bytes(ownedBy: openApps, in: items)
         let includesTrash = items.contains { $0.category == .trash }
-        let categories = Set(items.map(\.category))
-        let categoryNames = CategoryID.cleanupCategories.filter(categories.contains).map(\.info.title)
+        let byCategory = CategoryID.cleanupCategories.compactMap { category -> (CategoryID, Int64, Int)? in
+            let members = items.filter { $0.category == category }
+            return members.isEmpty ? nil : (category, members.reduce(0) { $0 + $1.size }, members.count)
+        }
+        let theme: PageTheme = permanently ? .danger : .cleanup
 
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top, spacing: 14) {
-                Icon(permanently ? "trash" : "trash-2", size: 22, weight: 2.2)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(permanently ? PageTheme.danger.gradient : PageTheme.cleanup.gradient,
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .shadow(color: (permanently ? Palette.red : PageTheme.cleanup.primary).opacity(0.45), radius: 6, y: 3)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Clean \(Bytes.format(model.selectedBytes))?")
-                        .font(.title3.weight(.semibold))
-                    Text("\(items.count == 1 ? "1 item" : "\(items.count) items") from \(ListFormatter.localizedString(byJoining: categoryNames)).")
+        VStack(alignment: .leading, spacing: 22) {
+            // What's about to happen, in numbers.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Ready to clean")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(Bytes.format(model.selectedBytes))
+                        .font(.readout(36, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(theme.gradient)
+                    Text(items.count == 1 ? "in 1 item" : "in \(items.count) items")
+                        .font(.title3)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(permanently ? "Deleted permanently" : "Moved to the Trash")
-                        Text(permanently
-                             ? "Frees the space now. This can't be undone."
-                             : "Restore anything from History. The space is freed when the Trash is emptied.")
-                            .font(.callout)
+            VStack(spacing: 0) {
+                ForEach(Array(byCategory.enumerated()), id: \.element.0) { index, entry in
+                    if index > 0 { Divider().padding(.leading, 46) }
+                    HStack(spacing: 12) {
+                        CategoryIcon(category: entry.0, size: 26)
+                        Text(entry.0.info.title)
+                        Text(entry.2 == 1 ? "1 item" : "\(entry.2) items")
                             .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(Bytes.format(entry.1)).monospacedDigit()
                     }
-                } icon: {
-                    Icon(permanently ? "triangle-alert" : "undo-2", size: 18, weight: 2.2)
-                        .foregroundStyle(permanently ? Palette.red : Palette.green)
-                }
-
-                Toggle("Delete permanently instead", isOn: $permanently)
-                    .padding(.leading, 28)
-
-                if includesTrash {
-                    IconLabel("Emptying the Trash is always permanent.", icon: "triangle-alert")
-                        .font(.callout)
-                        .foregroundStyle(Palette.orange)
+                    .padding(.vertical, 8)
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .glassSurface(cornerRadius: 14)
+
+            // How: a choice people should see, not a small toggle.
+            HStack(spacing: 12) {
+                ChoiceCard(icon: "undo-2", title: "Move to the Trash", badge: "Recommended",
+                           detail: "Undo anytime from History. The space is freed when the Trash is emptied.",
+                           color: PageTheme.cleanup.primary, isOn: !permanently) { permanently = false }
+                ChoiceCard(icon: "triangle-alert", title: "Delete permanently", badge: nil,
+                           detail: "Frees the space now. This can't be undone.",
+                           color: Palette.red, isOn: permanently) { permanently = true }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            if includesTrash {
+                IconLabel("Emptying the Trash is always permanent, whichever you choose.", icon: "triangle-alert")
+                    .font(.callout)
+                    .foregroundStyle(Palette.orange)
+            }
 
             if !openApps.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(openApps.count == 1 ? "1 app is open" : "\(openApps.count) apps are open")
-                        .font(.headline)
-                    Text("\(Bytes.format(openBytes)) of the selection belongs to these apps. Their caches can only be removed safely while they're closed.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(openApps.count == 1 ? "1 app is open" : "\(openApps.count) apps are open")
+                            .font(.headline)
+                        Spacer()
+                        Text("\(Bytes.format(openBytes)) of the selection")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
                     FlowLayout(spacing: 6, lineSpacing: 6) {
                         ForEach(openApps) { app in
                             AppChip(icon: app.icon, name: app.name)
                         }
                     }
-                    Picker("", selection: $quitOpenApps) {
-                        Text("Skip their files").tag(false)
-                        Text("Quit them, clean, then reopen them").tag(true)
+                    Text("Their caches can only be removed safely while they're closed.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        ChoiceCard(icon: "shield-check", title: "Skip their files", badge: nil,
+                                   detail: "Clean everything else. Nothing gets quit.",
+                                   color: PageTheme.cleanup.primary, isOn: !quitOpenApps) { quitOpenApps = false }
+                        ChoiceCard(icon: "refresh-cw", title: "Quit, clean, reopen", badge: nil,
+                                   detail: "Like pressing ⌘Q. Some apps won't restore open tabs or windows.",
+                                   color: Palette.amber, isOn: quitOpenApps) { quitOpenApps = true }
                     }
-                    .pickerStyle(.radioGroup)
-                    .labelsHidden()
-                    if quitOpenApps {
-                        Text("Like pressing ⌘Q. Apps may ask you to save, and some won't restore open tabs or windows.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.leading, 20)
-                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(16)
+                .glassSurface(cornerRadius: 14)
             }
 
-            HStack {
+            HStack(spacing: 10) {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                TintedButton(title: "Cancel", color: .secondary) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(permanently ? "Delete Permanently" : "Move to Trash") {
+                GradientPillButton(
+                    title: permanently ? "Delete \(Bytes.format(model.selectedBytes)) permanently" : "Move \(Bytes.format(model.selectedBytes)) to Trash",
+                    icon: permanently ? "trash" : "trash-2",
+                    theme: theme
+                ) {
                     let permanent = permanently, quit = quitOpenApps
                     dismiss()
                     Task { await model.clean(permanently: permanent, quitOpenApps: quit) }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(permanently ? Palette.red : Brand.tint)
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
-        .frame(width: 500)
+        .padding(28)
+        .frame(width: 560)
+        .background { AmbientBackground(theme: theme) }
+        .animation(.easeOut(duration: 0.2), value: permanently)
+        .animation(.easeOut(duration: 0.2), value: quitOpenApps)
+    }
+}
+
+/// One option of a two-way choice, as a selectable card.
+struct ChoiceCard: View {
+    let icon: String
+    let title: String
+    let badge: String?
+    let detail: String
+    let color: Color
+    let isOn: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    TintedIcon(icon: icon, color: color, size: 28)
+                    Spacer(minLength: 4)
+                    ZStack {
+                        Circle().strokeBorder(isOn ? color : Color.primary.opacity(0.25), lineWidth: 1.5)
+                        if isOn { Circle().fill(color).padding(4) }
+                    }
+                    .frame(width: 18, height: 18)
+                }
+                HStack(spacing: 6) {
+                    Text(title).font(.headline)
+                    if let badge {
+                        Text(badge)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(color)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(color.opacity(0.15), in: Capsule())
+                    }
+                }
+                Text(detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(isOn ? color.opacity(0.1) : hovering ? Color.primary.opacity(0.05) : Color.primary.opacity(0.03), in: shape)
+            .overlay(shape.strokeBorder(isOn ? color.opacity(0.7) : Color.primary.opacity(0.1), lineWidth: isOn ? 1.5 : 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -125,44 +199,24 @@ struct CleanResultSheet: View {
                 .padding(.top, 4)
 
             Text(title(session: session, inTrash: inTrash))
-                .font(.title2.weight(.semibold))
+                .font(.readout(22, weight: .bold))
 
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                GridRow {
-                    Text(inTrash >= session.removedBytes && inTrash > 0 ? "Size moved to the Trash" : "Size of removed items")
-                        .foregroundStyle(.secondary)
-                    Text(Bytes.format(session.removedBytes)).monospacedDigit()
-                }
+            HStack(alignment: .top, spacing: 0) {
+                readout(label: inTrash >= session.removedBytes && inTrash > 0 ? "Moved to the Trash" : "Removed",
+                        value: Bytes.format(session.removedBytes), detail: nil)
                 if let before = session.availableBefore, let after = session.availableAfter {
-                    GridRow {
-                        Text("Disk available before").foregroundStyle(.secondary)
-                        Text(Bytes.format(before)).monospacedDigit()
-                    }
-                    GridRow {
-                        Text("Disk available after").foregroundStyle(.secondary)
-                        HStack(spacing: 6) {
-                            Text(Bytes.format(after)).monospacedDigit()
-                            Text("(\(CleanResultSheetText.change(after - before)), measured)")
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                    }
-                    if freedHere, let now = model.disk?.available {
-                        GridRow {
-                            Text("Disk available now").foregroundStyle(.secondary)
-                            HStack(spacing: 6) {
-                                Text(Bytes.format(now)).monospacedDigit().fontWeight(.semibold)
-                                Text("(\(CleanResultSheetText.change(now - before)), measured)")
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
-                        }
-                    }
+                    let now = freedHere ? (model.disk?.available ?? after) : after
+                    divider
+                    readout(label: "Disk available before", value: Bytes.format(before), detail: nil)
+                    divider
+                    readout(label: freedHere ? "Disk available now" : "Disk available after", value: Bytes.format(now),
+                            detail: CleanResultSheetText.change(now - before) + ", measured")
                 }
             }
-            .padding(16)
+            .padding(.vertical, 16)
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
-            .glassSurface(cornerRadius: 12)
+            .glassSurface(cornerRadius: 14)
 
             if inTrash > 0 {
                 trashCard(inTrash: inTrash)
@@ -176,9 +230,9 @@ struct CleanResultSheet: View {
             }
 
             if !outcome.skipped.isEmpty {
-                DisclosureGroup("\(outcome.skipped.count) skipped") {
+                DisclosureGroup {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             ForEach(outcome.skipped) { item in
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(item.name).font(.callout)
@@ -187,27 +241,33 @@ struct CleanResultSheet: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                        .padding(.top, 6)
+                        .padding(.top, 8)
                     }
                     .frame(maxHeight: 140)
+                } label: {
+                    IconLabel(outcome.skipped.count == 1 ? "1 item was skipped" : "\(outcome.skipped.count) items were skipped",
+                              icon: "circle-alert")
+                        .font(.callout.weight(.medium))
                 }
+                .padding(14)
+                .glassSurface(cornerRadius: 12)
             }
 
-            HStack {
+            HStack(spacing: 10) {
                 if inTrash > 0 {
-                    Button("Show History") {
+                    TintedButton(title: "Show History", icon: "history", color: PageTheme.history.primary) {
                         dismiss()
                         model.route = .history
                     }
                 }
                 Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
+                GradientPillButton(title: "Done", theme: .cleanup) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
-        .frame(width: 460)
+        .padding(28)
+        .frame(width: 560)
+        .background { AmbientBackground(theme: .cleanup) }
         .task { await model.measureTrash() }
         .confirmationDialog("Empty the Trash?", isPresented: $isConfirmingEmpty, titleVisibility: .visible) {
             if let total = model.trashBytes, total > inTrashNow {
@@ -236,6 +296,30 @@ struct CleanResultSheet: View {
         } message: {
             Text("Items are deleted permanently. You can't restore them from History afterwards.")
         }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(.primary.opacity(0.1)).frame(width: 1, height: 52)
+    }
+
+    private func readout(label: String, value: String, detail: String?) -> some View {
+        VStack(spacing: 4) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.readout(19, weight: .bold))
+                .monospacedDigit()
+                .fixedSize()
+            // Every column keeps a detail line, so labels and numbers line up across all three.
+            Text(detail ?? " ")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .opacity(detail == nil ? 0 : 1)
+        }
+        .frame(minWidth: 0, maxWidth: .infinity)
     }
 
     private var liveSession: CleanSession {

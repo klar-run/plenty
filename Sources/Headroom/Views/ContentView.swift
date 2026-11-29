@@ -6,9 +6,13 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("playIntro") private var playIntro = true
     @State private var showIntro = IntroGate.shouldShowAtLaunch
+    @AppStorage("welcomed") private var welcomed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openSettings) private var openSettings
 
-    private var introVisible: Bool { showIntro && playIntro && !reduceMotion }
+    /// Set by Settings → Replay, so the intro plays even when it's turned off at launch.
+    @State private var replaying = false
+    private var introVisible: Bool { showIntro && (playIntro || replaying) && !reduceMotion }
 
     var body: some View {
         @Bindable var model = model
@@ -45,12 +49,31 @@ struct ContentView: View {
         .environment(\.pageTheme, (model.route ?? .overview).theme)
         .overlay {
             if introVisible {
-                IntroView { showIntro = false }
+                IntroView {
+                    showIntro = false
+                    replaying = false
+                }
             }
         }
         // The toolbar sits above any overlay, so hide it while the intro plays.
         .toolbar(introVisible ? .hidden : .automatic, for: .windowToolbar)
-        .task { await model.start() }
+        .sheet(isPresented: Binding(
+            get: { !welcomed && !introVisible && IntroGate.showsWelcome },
+            set: { if !$0 { welcomed = true } }
+        )) {
+            WelcomeSheet { welcomed = true }
+        }
+        .onChange(of: model.introReplay) {
+            replaying = true
+            showIntro = true
+        }
+        .task {
+            #if DEBUG
+            // HEADROOM_SETTINGS=<tab> opens Settings on that tab (general, cleanup, privacy, about).
+            if ProcessInfo.processInfo.environment["HEADROOM_SETTINGS"] != nil { openSettings() }
+            #endif
+            await model.start()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshPermissions()
             // Coming back to the app: re-measure if the numbers are more than 2 minutes old.
@@ -235,6 +258,16 @@ private struct FullDiskAccessHint: View {
 
 /// Whether the opening intro plays on this launch.
 enum IntroGate {
+    /// The one-time welcome. Debug screenshots of a page skip it unless HEADROOM_WELCOME is set.
+    static var showsWelcome: Bool {
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        if env["HEADROOM_WELCOME"] != nil { return true }
+        if env["HEADROOM_ROUTE"] != nil || env["HEADROOM_INTRO_T"] != nil { return false }
+        #endif
+        return true
+    }
+
     static var shouldShowAtLaunch: Bool {
         #if DEBUG
         // Screenshots of a page (HEADROOM_ROUTE) skip the intro, unless a frame is requested.

@@ -81,6 +81,38 @@ final class AppModel {
     var hasFullDiskAccess = Permissions.hasFullDiskAccess
     var errorMessage: String?
 
+    /// Apps Headroom never cleans (Settings → Cleanup).
+    var excludedApps: [ExcludedApp] = {
+        guard let data = UserDefaults.standard.data(forKey: "excludedApps") else { return [] }
+        return (try? JSONDecoder().decode([ExcludedApp].self, from: data)) ?? []
+    }() {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(excludedApps), forKey: "excludedApps")
+            dropExcludedFromScan()
+        }
+    }
+
+    func excludeApp(at url: URL) {
+        guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
+              !excludedApps.contains(where: { $0.bundleID == id }) else { return }
+        let name = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? url.deletingPathExtension().lastPathComponent
+        excludedApps.append(ExcludedApp(bundleID: id, name: name, path: url.path))
+        excludedApps.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Removes excluded apps' items from the current scan, so a change in Settings shows at once.
+    private func dropExcludedFromScan() {
+        let ids = Set(excludedApps.map(\.bundleID))
+        guard var result = scanResult else { return }
+        let dropped = Set(result.items.filter { AppExclusions.excludes($0, bundleIDs: ids) }.map(\.id))
+        guard !dropped.isEmpty else { return }
+        result.items.removeAll { dropped.contains($0.id) }
+        scanResult = result
+        selection.subtract(dropped)
+    }
+
     var crashReportDays: Int = UserDefaults.standard.object(forKey: "crashReportDays") as? Int ?? Rules.builtIn.crashReportMaxAgeDays {
         didSet { UserDefaults.standard.set(crashReportDays, forKey: "crashReportDays") }
     }
@@ -107,6 +139,24 @@ final class AppModel {
         case "memory": route = .memory
         case "history": route = .history
         case "largeFilesScan": route = .largeFiles; await scanLargeFiles()
+        case "cleanupConfirm":
+            route = .cleanup; await scan()
+            if selection.isEmpty, let result = scanResult { selection = Set(result.items.map(\.id)) }
+            isConfirmingClean = true
+        case "cleanupResult":
+            // Sample data only: nothing is removed.
+            route = .cleanup
+            let items = [
+                RemovedItem(name: "Google Chrome", category: .userCaches, originalPath: "/sample/Caches/com.google.Chrome",
+                            trashedPath: "/sample/.Trash/com.google.Chrome", size: 912_000_000),
+                RemovedItem(name: "Slack", category: .userCaches, originalPath: "/sample/Caches/com.tinyspeck.slackmacgap",
+                            trashedPath: "/sample/.Trash/com.tinyspeck.slackmacgap", size: 268_000_000),
+            ]
+            let before = disk?.available ?? 200_000_000_000
+            lastOutcome = CleanOutcome(
+                session: CleanSession(date: Date(), mode: .moveToTrash, items: items,
+                                      availableBefore: before, availableAfter: before - 64_000, skippedCount: 1),
+                skipped: [SkippedItem(name: "Safari", path: "/sample/Caches/com.apple.Safari", reason: "Safari is open.")])
         default: break
         }
         // HEADROOM_APPEARANCE=light|dark forces the appearance, to check both.
@@ -130,6 +180,14 @@ final class AppModel {
         }
         #endif
         await diagnose()
+    }
+
+    /// Bumped by Settings → Replay; ContentView plays the intro when it changes.
+    var introReplay = 0
+
+    func replayIntro() {
+        introReplay += 1
+        NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true || $0.title == Brand.name }?.makeKeyAndOrderFront(nil)
     }
 
     func toggleSidebar() {
@@ -238,7 +296,8 @@ final class AppModel {
             scanPhase = Scanner.root(for: category, home: scanner.home).path
                 .replacingOccurrences(of: NSHomeDirectory(), with: "~")
             let partial = await scanner.scan([category])
-            items += partial.items
+            let excluded = Set(excludedApps.map(\.bundleID))
+            items += partial.items.filter { !AppExclusions.excludes($0, bundleIDs: excluded) }
             inaccessible += partial.inaccessible
         }
 
