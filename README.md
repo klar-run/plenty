@@ -1,46 +1,46 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Resources/Brand/logo-on-dark.png">
-    <img src="Resources/Brand/logo-on-light.png" alt="Headroom" width="420">
+    <img src="Resources/Brand/logo-on-light.png" alt="Plenty" width="420">
   </picture>
 </p>
 
 <p align="center">
-  <strong>An honest Mac cleaner.</strong> Headroom measures first, fixes only what's actually wrong,<br>
+  <strong>An honest Mac cleaner.</strong> Plenty measures first, fixes only what's actually wrong,<br>
   and moves what it cleans to the Trash so you can put it back.
 </p>
 
 <p align="center">
-  <a href="https://github.com/klar-run/headroom/releases/latest/download/Headroom.dmg"><strong>Download Headroom</strong></a>
+  <a href="https://github.com/klar-run/plenty/releases/latest/download/Plenty.dmg"><strong>Download Plenty</strong></a>
   &nbsp;|&nbsp;
-  <a href="https://headroom.klar.run">Website</a>
+  <a href="https://plenty.klar.run">Website</a>
   &nbsp;|&nbsp;
-  <a href="https://github.com/klar-run/headroom/releases">Release notes</a>
+  <a href="https://github.com/klar-run/plenty/releases">Release notes</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/overview.jpg" alt="Headroom's Overview: 'Nothing is slowing this Mac down', with a segmented disk meter and cards for memory, swap, the busiest app and background items." width="860">
+  <img src="docs/screenshots/overview.jpg" alt="Plenty's Overview: 'Nothing is slowing this Mac down', with a segmented disk meter and cards for memory, swap, the busiest app and background items." width="860">
 </p>
 
 ## Install
 
-- **Download** [Headroom.dmg](https://github.com/klar-run/headroom/releases/latest/download/Headroom.dmg),
-  open it and drag Headroom to Applications.
+- **Download** [Plenty.dmg](https://github.com/klar-run/plenty/releases/latest/download/Plenty.dmg),
+  open it and drag Plenty to Applications.
 - **Or with Homebrew:**
   ```sh
-  brew install --cask klar-run/tap/headroom-cleaner
+  brew install --cask klar-run/tap/plenty
   ```
 
 For macOS 14 or later, on Apple silicon and Intel. Signed and notarized by Apple.
 
-## Why Headroom
+## Why Plenty
 
-Most cleaners sell a feeling. Headroom leaves out the tricks that make a Mac look cleaner
+Most cleaners sell a feeling. Plenty leaves out the tricks that make a Mac look cleaner
 without making it better:
 
 - **No health score.** You get gigabytes and percentages you can check in Finder and Activity
   Monitor.
-- **No "free up RAM" button.** Purging memory makes a Mac slower for a while. Headroom shows
+- **No "free up RAM" button.** Purging memory makes a Mac slower for a while. Plenty shows
   which app is using memory, and measures what quitting it actually freed.
 - **Fixes only what's wrong.** If your disk and memory are fine, it says so, and says that
   cleaning won't make your Mac faster.
@@ -58,15 +58,15 @@ without making it better:
   behind it.
 - **Large Files:** your own files over 100 MB, with Quick Look, Show in Finder and Move to Trash.
 - **History:** every cleanup, with Restore, and the Trash size with Empty Trash.
-- **Never clean these apps:** pick apps in Settings and Headroom leaves their files alone.
+- **Never clean these apps:** pick apps in Settings and Plenty leaves their files alone.
 
-Found a problem? [Open an issue](https://github.com/klar-run/headroom/issues/new).
+Found a problem? [Open an issue](https://github.com/klar-run/plenty/issues/new).
 
 ## How it stays safe
 
 1. **Allow-list only.** The scanner looks at seven fixed folders and offers only their direct
    children. See `Scanner.root(for:)`.
-2. **Rules database.** `Sources/HeadroomCore/Rules/BuiltInRules.swift` holds the deny-list, cache and
+2. **Rules database.** `Sources/PlentyCore/Rules/BuiltInRules.swift` holds the deny-list, cache and
    log exclusions (Apple's caches, Spotify, dev tool caches), app aliases and cost labels. It is
    compiled into the signed binary.
 3. **Path guard.** Before every delete and every restore, the path is re-resolved (symlinks
@@ -107,16 +107,16 @@ Requires macOS 14+ and Xcode 16+ (Swift 6 toolchain).
 
 ```sh
 swift test                 # safety, Trash and layout tests
-scripts/build-app.sh       # → build/Headroom.app (ad-hoc signed)
-open build/Headroom.app
+scripts/build-app.sh       # → build/Plenty.app (ad-hoc signed)
+open build/Plenty.app
 ```
 
-During development you can also run `swift run Headroom`. In debug builds,
-`HEADROOM_ROUTE=cleanup` opens straight into a (read-only) scan.
+During development you can also run `swift run Plenty`. In debug builds,
+`PLENTY_ROUTE=cleanup` opens straight into a (read-only) scan.
 
 ### Releasing
 
-The version lives in `Resources/Info.plist` and shows in Headroom → About Headroom.
+The version lives in `Resources/Info.plist` and shows in Plenty → About Plenty.
 [docs/RELEASING.md](docs/RELEASING.md) has the full steps: setting up a Mac (including another
 Mac), building, notarizing, publishing on GitHub and updating the website.
 
@@ -137,21 +137,21 @@ Mac), building, notarizing, publishing on GitHub and updating the website.
 ### Layout
 
 ```
-Sources/HeadroomCore/      No UI. Everything that measures or touches files.
+Sources/PlentyCore/      No UI. Everything that measures or touches files.
   Rules/                   Rules + PathGuard (deny-list, direct-child check)
   System/                  Disk, memory, process sampling, launch items, permissions
   Cleanup/                 Scanner, Cleaner (delete/restore/purge), history store
   Diagnosis/               Findings with evidence, no scores
-Sources/Headroom/          SwiftUI app (Overview, Cleanup, History, Settings)
-Tests/HeadroomCoreTests/   Safety tests (path guard, scanner, cleaner, Trash)
-Tests/HeadroomAppTests/    Layout tests for the app
+Sources/Plenty/          SwiftUI app (Overview, Cleanup, History, Settings)
+Tests/PlentyCoreTests/   Safety tests (path guard, scanner, cleaner, Trash)
+Tests/PlentyAppTests/    Layout tests for the app
 scripts/                   build-app.sh, make-icon.sh/.swift
 ```
 
 ## Contributing
 
 Issues and pull requests are welcome. Anything that deletes files needs a test in
-`Tests/HeadroomCoreTests` that runs it against a fake home folder (see `FakeHome` in
+`Tests/PlentyCoreTests` that runs it against a fake home folder (see `FakeHome` in
 `SafetyTests.swift`).
 
 ## License

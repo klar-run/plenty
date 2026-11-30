@@ -157,7 +157,7 @@ Source: current "System Junk" and "System junk cleanup list" KB pages (updated O
 
 ---
 
-## 11. Takeaways for Headroom
+## 11. Takeaways for Plenty
 
 Design principles drawn from the research above. Items marked ➕ go beyond what CleanMyMac documents.
 

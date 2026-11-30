@@ -8,4 +8,4 @@ PLIST=Resources/Info.plist
 BUILD=$(( $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST") + 1 ))
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString $VERSION" "$PLIST"
 /usr/libexec/PlistBuddy -c "Set CFBundleVersion $BUILD" "$PLIST"
-echo "Headroom $VERSION (build $BUILD)"
+echo "Plenty $VERSION (build $BUILD)"

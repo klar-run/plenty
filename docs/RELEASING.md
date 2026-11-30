@@ -1,11 +1,11 @@
-# Releasing Headroom
+# Releasing Plenty
 
-A release is a signed, notarized `Headroom.dmg` attached to a GitHub release. The website's
+A release is a signed, notarized `Plenty.dmg` attached to a GitHub release. The website's
 Download buttons always fetch the newest one:
-`https://github.com/klar-run/headroom/releases/latest/download/Headroom.dmg`
+`https://github.com/klar-run/plenty/releases/latest/download/Plenty.dmg`
 
-- App: https://github.com/klar-run/headroom
-- Website: https://gitlab.com/salehy/headroom-site, deployed on Vercel at https://headroom.klar.run
+- App: https://github.com/klar-run/plenty
+- Website: https://gitlab.com/salehy/plenty-site, deployed on Vercel at https://plenty.klar.run
 
 ## Setting up a Mac (once per Mac)
 
@@ -48,28 +48,29 @@ App-Specific Passwords). You can reuse one you already made. Then:
 xcrun notarytool store-credentials headroom-notary --apple-id YOUR_APPLE_ID --team-id Q7Y7BNH2BT
 ```
 
-It's stored in that Mac's Keychain. `scripts/release.sh` uses the profile name `headroom-notary`.
+It's stored in that Mac's Keychain. `scripts/release.sh` uses the profile name `headroom-notary`
+(named before the app was renamed; set `NOTARY_PROFILE` to use another).
 
 ### 4. GitHub
 
 ```sh
 brew install gh
 gh auth login                  # an account that can push to klar-run
-git clone git@github.com:klar-run/headroom.git
+git clone git@github.com:klar-run/plenty.git
 ```
 
 ### 5. The website (only if you'll update it from this Mac)
 
 ```sh
-git clone git@gitlab.com:salehy/headroom-site.git
-cd headroom-site
+git clone git@gitlab.com:salehy/plenty-site.git
+cd plenty-site
 npx vercel login
-npx vercel link --project headroom-site --scope salehys-projects
+npx vercel link --project plenty-site --scope salehys-projects
 ```
 
 ## Making a release
 
-From the `headroom` folder, for example for 0.1.1:
+From the `plenty` folder, for example for 0.1.1:
 
 ```sh
 # 1. Set the version (also bumps the build number)
@@ -79,13 +80,13 @@ scripts/set-version.sh 0.1.1
 cp docs/releases/0.1.0.md docs/releases/0.1.1.md   # then edit it
 
 # 3. Commit
-git add -A && git commit -m "Headroom 0.1.1" && git push
+git add -A && git commit -m "Plenty 0.1.1" && git push
 
 # 4. Build, sign, notarize, staple (runs the tests first; notarizing takes a few minutes)
 scripts/release.sh
 
 # 5. Publish
-gh release create v0.1.1 build/Headroom.dmg --title "Headroom 0.1.1" --notes-file docs/releases/0.1.1.md
+gh release create v0.1.1 build/Plenty.dmg --title "Plenty 0.1.1" --notes-file docs/releases/0.1.1.md
 ```
 
 `release.sh` prints the disk image's SHA-256 at the end. Put it at the bottom of the release
@@ -93,16 +94,16 @@ notes, as 0.1.0 does (`gh release edit v0.1.1 --notes-file …` after adding it)
 
 ### Update Homebrew
 
-In `homebrew-tap/Casks/headroom-cleaner.rb` (https://github.com/klar-run/homebrew-tap), set
+In `homebrew-tap/Casks/plenty.rb` (https://github.com/klar-run/homebrew-tap), set
 `version` and `sha256` to the new values, then commit and push. Users get it with `brew upgrade`.
 
 ### Update the website
 
-In `headroom-site/index.html`, search for `Version` and change the two version mentions and the
+In `plenty-site/index.html`, search for `Version` and change the two version mentions and the
 release-notes link. Then:
 
 ```sh
-git commit -am "Headroom 0.1.1" && git push
+git commit -am "Plenty 0.1.1" && git push
 npx vercel deploy --prod
 ```
 
@@ -111,8 +112,8 @@ Vercel → Account Settings → Authentication, then run `npx vercel git connect
 
 ### Check it
 
-1. Download from https://headroom.klar.run, open the disk image and drag Headroom to Applications.
-2. It opens without a Gatekeeper warning, and Headroom → About Headroom shows the new version.
+1. Download from https://plenty.klar.run, open the disk image and drag Plenty to Applications.
+2. It opens without a Gatekeeper warning, and Plenty → About Plenty shows the new version.
 
 ## Choosing the version number
 

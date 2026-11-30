@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a signed, notarized build/Headroom.dmg for a GitHub release.
+# Builds a signed, notarized build/Plenty.dmg for a GitHub release.
 #
 # Full steps, including setting up another Mac: docs/RELEASING.md
 set -euo pipefail
@@ -8,10 +8,10 @@ cd "$(dirname "$0")/.."
 IDENTITY="${SIGN_IDENTITY:-Developer ID Application: QuattroTech OU (Q7Y7BNH2BT)}"
 PROFILE="${NOTARY_PROFILE:-headroom-notary}"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
-APP="build/Headroom.app"
-DMG="build/Headroom-$VERSION.dmg"
+APP="build/Plenty.app"
+DMG="build/Plenty-$VERSION.dmg"
 
-echo "▸ Building Headroom $VERSION (Apple silicon + Intel)"
+echo "▸ Building Plenty $VERSION (Apple silicon + Intel)"
 swift test
 UNIVERSAL=1 scripts/build-app.sh release
 
@@ -25,7 +25,7 @@ rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Headroom $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+hdiutil create -volname "Plenty $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 codesign --sign "$IDENTITY" --timestamp "$DMG"
 
 echo "▸ Notarizing (takes a few minutes)"
@@ -35,7 +35,7 @@ xcrun stapler staple "$DMG"
 echo "▸ Checking Gatekeeper accepts it"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
 
-cp "$DMG" build/Headroom.dmg
+cp "$DMG" build/Plenty.dmg
 echo
-echo "Ready: build/Headroom.dmg (Headroom $VERSION)"
-shasum -a 256 build/Headroom.dmg
+echo "Ready: build/Plenty.dmg (Plenty $VERSION)"
+shasum -a 256 build/Plenty.dmg

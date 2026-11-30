@@ -10,7 +10,7 @@ Font License, Version 1.1. The full licence is in `Resources/Fonts/OFL.txt`.
 
 ## Lucide icons
 
-Headroom draws icons from [Lucide](https://lucide.dev) (lucide-react 1.7.0), converted to path data by `scripts/gen-lucide.py`.
+Plenty draws icons from [Lucide](https://lucide.dev) (lucide-react 1.7.0), converted to path data by `scripts/gen-lucide.py`.
 
 ```
 ISC License

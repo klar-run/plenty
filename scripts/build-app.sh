@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds build/Headroom.app (ad-hoc signed, for local use).
+# Builds build/Plenty.app (ad-hoc signed, for local use).
 # Usage: scripts/build-app.sh [debug|release]   (default: release)
 #        UNIVERSAL=1 scripts/build-app.sh       builds for Apple silicon and Intel (used by release.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-release}"
-APP="build/Headroom.app"
+APP="build/Plenty.app"
 
 ARCH_FLAGS=()
 if [ "${UNIVERSAL:-0}" = "1" ]; then ARCH_FLAGS=(--arch arm64 --arch x86_64); fi
@@ -19,7 +19,7 @@ fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/Headroom" "$APP/Contents/MacOS/Headroom"
+cp "$BIN_DIR/Plenty" "$APP/Contents/MacOS/Plenty"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Sources/Headroom/Views/Icons/LucideIcons.swift from a lucide-react package.
+"""Generate Sources/Plenty/Views/Icons/LucideIcons.swift from a lucide-react package.
 
 Usage: python3 -I scripts/gen-lucide.py <path-to-lucide-react> <output.swift>
 
@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-# The icons Headroom uses. Add names here, then re-run.
+# The icons Plenty uses. Add names here, then re-run.
 ICONS = [
     "gauge", "memory-stick", "sparkles", "file-search", "history", "hard-drive", "cpu",
     "zap", "unplug", "trash-2", "scan-search", "shield-check", "eye", "undo-2", "user-round",

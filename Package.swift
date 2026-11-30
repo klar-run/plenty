@@ -2,30 +2,30 @@
 import PackageDescription
 
 let package = Package(
-    name: "Headroom",
+    name: "Plenty",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "Headroom", targets: ["Headroom"]),
+        .executable(name: "Plenty", targets: ["Plenty"]),
     ],
     targets: [
         // Everything that touches the file system or measures the system.
         // No SwiftUI here, so the safety-critical logic stays testable.
-        .target(name: "HeadroomCore", path: "Sources/HeadroomCore"),
+        .target(name: "PlentyCore", path: "Sources/PlentyCore"),
         .executableTarget(
-            name: "Headroom",
-            dependencies: ["HeadroomCore"],
-            path: "Sources/Headroom"
+            name: "Plenty",
+            dependencies: ["PlentyCore"],
+            path: "Sources/Plenty"
         ),
         .testTarget(
-            name: "HeadroomCoreTests",
-            dependencies: ["HeadroomCore"],
-            path: "Tests/HeadroomCoreTests"
+            name: "PlentyCoreTests",
+            dependencies: ["PlentyCore"],
+            path: "Tests/PlentyCoreTests"
         ),
         // Layout and wording in the app itself.
         .testTarget(
-            name: "HeadroomAppTests",
-            dependencies: ["Headroom"],
-            path: "Tests/HeadroomAppTests"
+            name: "PlentyAppTests",
+            dependencies: ["Plenty"],
+            path: "Tests/PlentyAppTests"
         ),
     ],
     swiftLanguageModes: [.v5]

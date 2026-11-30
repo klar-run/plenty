@@ -1,9 +1,9 @@
-// Renders the Headroom app icon, and optionally the brand assets.
+// Renders the Plenty app icon, and optionally the brand assets.
 // Usage: swift scripts/make-icon.swift <icon-1024.png> [brand-dir]
 //
-// The mark is an H built from two level meters. The lower half is lit: what you use,
-// with the crossbar at the level. The upper half is unlit: the headroom you keep free.
-// Geometry matches HeadroomMarkShape in Sources/Headroom/Views/Meters.swift.
+// The mark is a cleared meter: two lit bars (what you use), a dim bar and open space above
+// (the room to spare), and a sparkle in the cleared space.
+// Geometry matches PlentyMarkGeometry in Sources/Plenty/Views/Meters.swift.
 import AppKit
 
 let args = CommandLine.arguments
@@ -28,45 +28,49 @@ func gradient(_ colors: [CGColor]) -> CGGradient {
 
 // MARK: - Geometry (unit square, y down, like SwiftUI)
 
-struct Box { let x, y, w, h: Double; let tl, tr, br, bl: Double }
+let barX = 0.12, barWidth = 0.72, barHeight = 0.13, barRadius = 0.05
+let lowerBarY = 0.765, upperBarY = 0.585, dimBarY = 0.405, dimBarWidth = 0.38
+let sparkle = CGPoint(x: 0.68, y: 0.305), sparkleRadius = 0.2, sparklePinch = 0.16
+let markLeft = 0.12, markRight = 0.88, markTop = 0.105, markBottom = 0.895
 
-let big = 0.06, small = 0.025
-let litParts = [
-    Box(x: 0.12, y: 0.50, w: 0.76, h: 0.12, tl: small, tr: small, br: 0, bl: 0),   // crossbar
-    Box(x: 0.12, y: 0.50, w: 0.24, h: 0.42, tl: small, tr: 0, br: big, bl: big),   // left stem
-    Box(x: 0.64, y: 0.50, w: 0.24, h: 0.42, tl: 0, tr: small, br: big, bl: big),   // right stem
-]
-let ghostParts = [
-    Box(x: 0.12, y: 0.08, w: 0.24, h: 0.37, tl: big, tr: big, br: small, bl: small),
-    Box(x: 0.64, y: 0.08, w: 0.24, h: 0.37, tl: big, tr: big, br: small, bl: small),
-]
+func bar(y: Double, width: Double = barWidth) -> CGPath {
+    CGPath(roundedRect: CGRect(x: barX, y: y, width: width, height: barHeight), cornerWidth: barRadius, cornerHeight: barRadius, transform: nil)
+}
 
-/// A rounded rect with its own radius per corner, placed in `frame` (CG coords, y up).
-func path(_ b: Box, in frame: CGRect) -> CGPath {
-    let s = frame.width
-    let minX = frame.minX + b.x * s, maxX = minX + b.w * s
-    let maxY = frame.maxY - b.y * s, minY = maxY - b.h * s
+func sparklePath() -> CGPath {
+    let c = sparkle, r = sparkleRadius, k = r * sparklePinch
     let p = CGMutablePath()
-    p.move(to: CGPoint(x: minX + b.tl * s, y: maxY))
-    p.addArc(tangent1End: CGPoint(x: maxX, y: maxY), tangent2End: CGPoint(x: maxX, y: minY), radius: b.tr * s)
-    p.addArc(tangent1End: CGPoint(x: maxX, y: minY), tangent2End: CGPoint(x: minX, y: minY), radius: b.br * s)
-    p.addArc(tangent1End: CGPoint(x: minX, y: minY), tangent2End: CGPoint(x: minX, y: maxY), radius: b.bl * s)
-    p.addArc(tangent1End: CGPoint(x: minX, y: maxY), tangent2End: CGPoint(x: maxX, y: maxY), radius: b.tl * s)
+    p.move(to: CGPoint(x: c.x, y: c.y - r))
+    p.addQuadCurve(to: CGPoint(x: c.x + r, y: c.y), control: CGPoint(x: c.x + k, y: c.y - k))
+    p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: CGPoint(x: c.x + k, y: c.y + k))
+    p.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: CGPoint(x: c.x - k, y: c.y + k))
+    p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: CGPoint(x: c.x - k, y: c.y - k))
     p.closeSubpath()
     return p
 }
 
-/// Draws the mark into `frame`. `ghost` is the colour of the unlit half.
+let litUnit: CGPath = {
+    let p = CGMutablePath()
+    p.addPath(bar(y: lowerBarY))
+    p.addPath(bar(y: upperBarY))
+    p.addPath(sparklePath())
+    return p
+}()
+let ghostUnit: CGPath = bar(y: dimBarY, width: dimBarWidth)
+
+/// A unit (y down) path placed in `frame` (CG coords, y up).
+func place(_ unit: CGPath, in frame: CGRect) -> CGPath {
+    var t = CGAffineTransform(translationX: frame.minX, y: frame.maxY).scaledBy(x: frame.width, y: -frame.width)
+    return unit.copy(using: &t)!
+}
+
+/// Draws the mark into `frame`. `ghost` is the colour of the dim segments.
 func drawMark(_ ctx: CGContext, in frame: CGRect, ghost: CGColor, glow: CGFloat) {
-    for part in ghostParts {
-        ctx.addPath(path(part, in: frame))
-    }
+    ctx.addPath(place(ghostUnit, in: frame))
     ctx.setFillColor(ghost)
     ctx.fillPath()
 
-    let lit = CGMutablePath()
-    for part in litParts { lit.addPath(path(part, in: frame)) }
-
+    let lit = place(litUnit, in: frame)
     if glow > 0 {
         ctx.saveGState()
         ctx.setShadow(offset: .zero, blur: frame.width * glow, color: rgb(litBottom, 0.75))
@@ -80,8 +84,8 @@ func drawMark(_ ctx: CGContext, in frame: CGRect, ghost: CGColor, glow: CGFloat)
     ctx.addPath(lit)
     ctx.clip()
     ctx.drawLinearGradient(gradient([rgb(litTop), rgb(litBottom)]),
-                           start: CGPoint(x: frame.midX, y: frame.maxY - 0.50 * frame.width),
-                           end: CGPoint(x: frame.midX, y: frame.minY + 0.08 * frame.width), options: [])
+                           start: CGPoint(x: frame.midX, y: frame.maxY - markTop * frame.width),
+                           end: CGPoint(x: frame.midX, y: frame.maxY - markBottom * frame.width), options: [])
     ctx.restoreGState()
 }
 
@@ -116,13 +120,13 @@ func drawIcon(_ ctx: CGContext, size: CGFloat) {
     // Deep night base, lifted slightly at the top.
     ctx.drawLinearGradient(gradient([rgb(0x241A3D), rgb(night)]),
                            start: CGPoint(x: body.midX, y: body.maxY), end: CGPoint(x: body.midX, y: body.minY), options: [])
-    // The lit half casts a soft teal light upwards.
+    // The lit half casts a soft violet light upwards.
     ctx.drawRadialGradient(gradient([rgb(litBottom, 0.42), rgb(litBottom, 0)]),
                            startCenter: CGPoint(x: body.midX, y: body.minY + 250 * k), startRadius: 0,
                            endCenter: CGPoint(x: body.midX, y: body.minY + 250 * k), endRadius: 470 * k, options: [])
-    let markSize = 540 * k
-    drawMark(ctx, in: CGRect(x: body.midX - markSize / 2, y: body.midY - markSize / 2 - 6 * k, width: markSize, height: markSize),
-             ghost: rgb(0xA98BFF, 0.2), glow: 0.07)
+    let markSize = 600 * k
+    drawMark(ctx, in: CGRect(x: body.midX - markSize / 2, y: body.midY - markSize / 2, width: markSize, height: markSize),
+             ghost: rgb(0xA98BFF, 0.3), glow: 0.07)
     ctx.restoreGState()
 
     // A hairline edge, brighter at the top, so the icon holds its shape on dark docks.
@@ -148,25 +152,40 @@ let fontFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 CTFontManagerRegisterFontURLs([fontFile] as CFArray, .process, true, nil)
 try FileManager.default.createDirectory(atPath: brandDir, withIntermediateDirectories: true)
 
-func svgPath(_ b: Box, scale s: Double) -> String {
-    func f(_ v: Double) -> String { String(format: "%.2f", v * s).replacingOccurrences(of: ".00", with: "") }
-    let x0 = b.x, x1 = b.x + b.w, y0 = b.y, y1 = b.y + b.h
-    return "M\(f(x0 + b.tl)) \(f(y0))H\(f(x1 - b.tr))" + (b.tr > 0 ? "A\(f(b.tr)) \(f(b.tr)) 0 0 1 \(f(x1)) \(f(y0 + b.tr))" : "")
-        + "V\(f(y1 - b.br))" + (b.br > 0 ? "A\(f(b.br)) \(f(b.br)) 0 0 1 \(f(x1 - b.br)) \(f(y1))" : "")
-        + "H\(f(x0 + b.bl))" + (b.bl > 0 ? "A\(f(b.bl)) \(f(b.bl)) 0 0 1 \(f(x0)) \(f(y1 - b.bl))" : "")
-        + "V\(f(y0 + b.tl))" + (b.tl > 0 ? "A\(f(b.tl)) \(f(b.tl)) 0 0 1 \(f(x0 + b.tl)) \(f(y0))" : "") + "Z"
+/// SVG path data for a unit path, scaled to a 100-unit viewBox.
+func svgPath(_ unit: CGPath) -> String {
+    func f(_ v: CGFloat) -> String {
+        var t = String(format: "%.2f", Double(v) * 100)
+        while t.hasSuffix("0") { t.removeLast() }
+        if t.hasSuffix(".") { t.removeLast() }
+        return t
+    }
+    func p(_ pt: CGPoint) -> String { "\(f(pt.x)) \(f(pt.y))" }
+    var d = ""
+    unit.applyWithBlock { element in
+        let e = element.pointee, pts = e.points
+        switch e.type {
+        case .moveToPoint: d += "M\(p(pts[0]))"
+        case .addLineToPoint: d += "L\(p(pts[0]))"
+        case .addQuadCurveToPoint: d += "Q\(p(pts[0])) \(p(pts[1]))"
+        case .addCurveToPoint: d += "C\(p(pts[0])) \(p(pts[1])) \(p(pts[2]))"
+        case .closeSubpath: d += "Z"
+        @unknown default: break
+        }
+    }
+    return d
 }
 
 let svg = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <title>Headroom</title>
+  <title>Plenty</title>
   <defs>
-    <linearGradient id="lit" x1="0" y1="50" x2="0" y2="92" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lit" x1="0" y1="10.5" x2="0" y2="89.5" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FF7AD9"/><stop offset="1" stop-color="#8B5CFF"/>
     </linearGradient>
   </defs>
-  <path fill="currentColor" fill-opacity="0.22" d="\(ghostParts.map { svgPath($0, scale: 100) }.joined())"/>
-  <path fill="url(#lit)" d="\(litParts.map { svgPath($0, scale: 100) }.joined())"/>
+  <path fill="currentColor" fill-opacity="0.3" d="\(svgPath(ghostUnit))"/>
+  <path fill="url(#lit)" d="\(svgPath(litUnit))"/>
 </svg>
 
 """
@@ -175,19 +194,21 @@ print("Wrote \(brandDir)/mark.svg")
 
 /// Mark and wordmark side by side, on a transparent background.
 func drawLockup(_ ctx: CGContext, width: CGFloat, height: CGFloat, dark: Bool) {
-    let markSize = height * 0.62
-    let markFrame = CGRect(x: height * 0.19, y: (height - markSize) / 2, width: markSize, height: markSize)
+    let markSize = height * 0.66
+    // The mark is narrower than its square: line its visible left edge up with the margin.
+    let markFrame = CGRect(x: height * 0.19 - markLeft * markSize, y: (height - markSize) / 2, width: markSize, height: markSize)
+    let markEdge = markFrame.minX + markRight * markSize
     drawMark(ctx, in: markFrame, ghost: dark ? rgb(0xA98BFF, 0.26) : rgb(0x7C4DFF, 0.2), glow: 0)
 
     let font = NSFont(name: "HubotSansExpanded-Bold", size: height * 0.36)
         ?? NSFont.systemFont(ofSize: height * 0.36, weight: .bold, width: .expanded)
-    let text = NSAttributedString(string: "Headroom", attributes: [
+    let text = NSAttributedString(string: "Plenty", attributes: [
         .font: font, .kern: -height * 0.005,
         .foregroundColor: NSColor(cgColor: dark ? rgb(0xF4F7FB) : rgb(ink))!,
     ])
     let line = CTLineCreateWithAttributedString(text)
     let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-    ctx.textPosition = CGPoint(x: markFrame.maxX + height * 0.2, y: (height - bounds.height) / 2 - bounds.minY)
+    ctx.textPosition = CGPoint(x: markEdge + height * 0.14, y: (height - bounds.height) / 2 - bounds.minY)
     CTLineDraw(line, ctx)
 }
 

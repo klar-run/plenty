@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <title>Headroom</title>
+  <title>Plenty</title>
   <defs>
-    <linearGradient id="lit" x1="0" y1="50" x2="0" y2="92" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lit" x1="0" y1="10.5" x2="0" y2="89.5" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FF7AD9"/><stop offset="1" stop-color="#8B5CFF"/>
     </linearGradient>
   </defs>
-  <path fill="currentColor" fill-opacity="0.22" d="M18 8H30A6 6 0 0 1 36 14V42.50A2.50 2.50 0 0 1 33.50 45H14.50A2.50 2.50 0 0 1 12 42.50V14A6 6 0 0 1 18 8ZM70 8H82A6 6 0 0 1 88 14V42.50A2.50 2.50 0 0 1 85.50 45H66.50A2.50 2.50 0 0 1 64 42.50V14A6 6 0 0 1 70 8Z"/>
-  <path fill="url(#lit)" d="M14.50 50H85.50A2.50 2.50 0 0 1 88 52.50V62H12V52.50A2.50 2.50 0 0 1 14.50 50ZM14.50 50H36V86A6 6 0 0 1 30 92H18A6 6 0 0 1 12 86V52.50A2.50 2.50 0 0 1 14.50 50ZM64 50H85.50A2.50 2.50 0 0 1 88 52.50V86A6 6 0 0 1 82 92H70A6 6 0 0 1 64 86V50Z"/>
+  <path fill="currentColor" fill-opacity="0.3" d="M50 47L50 48.5C50 51.26 47.76 53.5 45 53.5L17 53.5C14.24 53.5 12 51.26 12 48.5L12 45.5C12 42.74 14.24 40.5 17 40.5L45 40.5C47.76 40.5 50 42.74 50 45.5Z"/>
+  <path fill="url(#lit)" d="M84 83L84 84.5C84 87.26 81.76 89.5 79 89.5L17 89.5C14.24 89.5 12 87.26 12 84.5L12 81.5C12 78.74 14.24 76.5 17 76.5L79 76.5C81.76 76.5 84 78.74 84 81.5ZM84 65L84 66.5C84 69.26 81.76 71.5 79 71.5L17 71.5C14.24 71.5 12 69.26 12 66.5L12 63.5C12 60.74 14.24 58.5 17 58.5L79 58.5C81.76 58.5 84 60.74 84 63.5ZM68 10.5Q71.2 27.3 88 30.5Q71.2 33.7 68 50.5Q64.8 33.7 48 30.5Q64.8 27.3 68 10.5Z"/>
 </svg>

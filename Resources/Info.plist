@@ -2,34 +2,34 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key>
-	<string>Headroom</string>
 	<key>CFBundleDisplayName</key>
-	<string>Headroom</string>
-	<key>CFBundleIdentifier</key>
-	<string>ee.qtech.headroom</string>
+	<string>Plenty</string>
 	<key>CFBundleExecutable</key>
-	<string>Headroom</string>
+	<string>Plenty</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>ee.qtech.plenty</string>
+	<key>CFBundleName</key>
+	<string>Plenty</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.2.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
-	<key>CFBundleIconFile</key>
-	<string>AppIcon</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
+	<string>2</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Plenty lists large files so you can decide whether to keep them. Nothing is removed without your choice.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Plenty lists large files so you can decide whether to keep them. Nothing is removed without your choice.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Plenty looks for incomplete downloads and large files you may want to remove. Nothing is removed without your choice.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Headroom looks for incomplete downloads and large files you may want to remove. Nothing is removed without your choice.</string>
-	<key>NSDesktopFolderUsageDescription</key>
-	<string>Headroom lists large files so you can decide whether to keep them. Nothing is removed without your choice.</string>
-	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Headroom lists large files so you can decide whether to keep them. Nothing is removed without your choice.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Qtech.ee. Free and open source under the MIT licence.</string>
 </dict>
