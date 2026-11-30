@@ -65,7 +65,7 @@ git clone git@github.com:klar-run/plenty.git
 git clone git@gitlab.com:salehy/plenty-site.git
 cd plenty-site
 npx vercel login
-npx vercel link --project headroom-site --scope salehys-projects   # the Vercel project keeps its old name
+npx vercel link --project plenty-site --scope salehys-projects
 ```
 
 ## Making a release
