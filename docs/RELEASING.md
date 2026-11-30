@@ -91,6 +91,11 @@ gh release create v0.1.1 build/Headroom.dmg --title "Headroom 0.1.1" --notes-fil
 `release.sh` prints the disk image's SHA-256 at the end. Put it at the bottom of the release
 notes, as 0.1.0 does (`gh release edit v0.1.1 --notes-file …` after adding it).
 
+### Update Homebrew
+
+In `homebrew-tap/Casks/headroom-cleaner.rb` (https://github.com/klar-run/homebrew-tap), set
+`version` and `sha256` to the new values, then commit and push. Users get it with `brew upgrade`.
+
 ### Update the website
 
 In `headroom-site/index.html`, search for `Version` and change the two version mentions and the
