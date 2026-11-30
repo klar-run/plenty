@@ -4,257 +4,225 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Headroom: an honest Mac cleaner</title>
-<meta name="description" content="Headroom measures your Mac's disk, memory and CPU with real numbers, fixes only what's actually wrong, and moves what it cleans to the Trash so you can put it back. Free and open source.">
+<meta name="description" content="Headroom measures your Mac's disk and memory with real numbers, fixes only what's actually wrong, and moves what it cleans to the Trash so you can put it back. Free and open source.">
 <meta property="og:title" content="Headroom: an honest Mac cleaner">
 <meta property="og:description" content="Space and speed, measured. No scores, no RAM purge, and every cleanup can be undone. Free and open source.">
 <meta property="og:image" content="https://headroom.klar.run/assets/og.jpg">
 <meta property="og:url" content="https://headroom.klar.run/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0B0D13">
+<meta name="theme-color" content="#090813">
 <link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="preload" href="fonts/HubotSansExpanded-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
 @font-face { font-family: "Hubot Expanded"; src: url("fonts/HubotSansExpanded-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Hubot Expanded"; src: url("fonts/HubotSansExpanded-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
 
 :root {
-  --bg: #0B0D13;
-  --raise: #12151F;
+  /* The page is the film's own background, so the intro melts into it. */
+  --bg: #090813;
   --line: rgba(255,255,255,.08);
-  --text: #ECEDF3;
-  --muted: #9AA0B2;
+  --text: #EEEDF5;
+  --muted: #A19DB5;
   --pink: #FF7AD9;
   --violet: #8B5CFF;
   --ghost: #A98BFF;
-  --blue: #4FB4FF;
-  --green: #4ADE9B;
-  --lit: linear-gradient(180deg, var(--pink), var(--violet));
   --display: "Hubot Expanded", "SF Pro Display", -apple-system, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
-body { margin: 0; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+body { margin: 0; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; overflow-x: hidden; }
 a { color: inherit; }
 img, video { display: block; max-width: 100%; height: auto; }
-:focus-visible { outline: 2px solid var(--ghost); outline-offset: 3px; border-radius: 8px; }
-
-.wrap { width: min(1120px, 100% - 48px); margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--ghost); outline-offset: 3px; border-radius: 10px; }
+.wrap { width: min(1080px, 100% - 48px); margin-inline: auto; }
 
 /* Top bar */
-.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 19px/1 var(--display); letter-spacing: -.01em; }
-.brand svg { width: 26px; height: 26px; }
-.top nav { display: flex; gap: 26px; font-size: 15px; color: var(--muted); }
-.top nav a { text-decoration: none; }
-.top nav a:hover { color: var(--text); }
+.top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 18px/1 var(--display); }
+.brand svg { width: 24px; height: 24px; }
+.top a.link { font-size: 15px; color: var(--muted); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; }
+.top a.link:hover { color: var(--text); }
+.top a.link svg { width: 18px; height: 18px; }
 
-/* Intro film: the app's own launch animation */
-.film { position: relative; margin-top: 8px; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; background: #07080D; }
-.film video, .film img { width: 100%; height: 100%; object-fit: cover; }
-.film::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+/* The intro film, edge-faded into the page */
+.film { position: relative; width: min(1280px, 100%); margin: -40px auto 0; aspect-ratio: 16 / 9; }
+.film video { width: 100%; height: 100%; object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 50%, #000 58%, transparent 100%);
+          mask-image: radial-gradient(ellipse 62% 64% at 50% 50%, #000 58%, transparent 100%); }
+.replay { position: absolute; left: 50%; bottom: 17%; translate: -50% 0; display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(169,139,255,.12); color: var(--ghost);
+  font: 500 13px/1 -apple-system, system-ui, sans-serif; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .4s ease, background .15s ease; }
+.replay svg { width: 14px; height: 14px; }
+.replay:hover { background: rgba(169,139,255,.2); }
+.film.ended .replay { opacity: 1; pointer-events: auto; }
 
-/* Hero copy */
-.hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: end; padding: 64px 0 40px; }
+/* Pitch */
+.pitch { text-align: center; margin-top: -4%; position: relative; }
 h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.02; }
-h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; }
-.lede { font-size: 19px; color: var(--muted); margin: 0 0 26px; max-width: 34em; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.btn { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.04; }
+h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.08; }
+.lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 36em; margin: 20px auto 30px; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none; transition: transform .15s ease, background .15s ease, box-shadow .2s ease; }
 .btn:active { transform: scale(.97); }
-.btn.primary { background: linear-gradient(90deg, var(--pink), var(--violet)); color: #12051F; }
+.btn svg { width: 19px; height: 19px; }
+.btn.primary { background: linear-gradient(90deg, var(--pink), var(--violet)); color: #14061F; box-shadow: 0 10px 40px -12px rgba(200,100,255,.7); }
+.btn.primary:hover { box-shadow: 0 14px 50px -10px rgba(200,100,255,.9); }
 .btn.quiet { background: rgba(169,139,255,.12); color: var(--ghost); }
 .btn.quiet:hover { background: rgba(169,139,255,.2); }
-.btn svg { width: 18px; height: 18px; }
-.fine { font-size: 14px; color: var(--muted); margin: 16px 0 0; }
+.fine { font-size: 14px; color: var(--muted); margin: 18px auto 0; max-width: 34em; }
+.fine a { color: var(--ghost); }
 
+/* The product */
+.product { margin-top: 96px; }
+.shot { border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 50px 120px -40px rgba(139,92,255,.45), 0 30px 60px -30px rgba(0,0,0,.9); }
+.product p { text-align: center; color: var(--muted); margin: 22px auto 0; max-width: 34em; font-size: 16px; }
 
-section { padding: 96px 0; border-top: 1px solid var(--line); }
-.head { max-width: 640px; margin-bottom: 44px; }
-.head p { color: var(--muted); margin: 14px 0 0; font-size: 18px; }
+/* Three promises */
+.promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 110px; padding-top: 56px; border-top: 1px solid var(--line); }
+.promises h3 { font: 600 19px/1.3 var(--display); letter-spacing: -.01em; margin: 18px 0 8px; }
+.promises p { margin: 0; color: var(--muted); }
+.lvl { display: flex; gap: 3px; height: 14px; }
+.lvl i { width: 7px; border-radius: 2px; background: rgba(169,139,255,.2); }
+.lvl i.on { background: linear-gradient(180deg, var(--pink), var(--violet)); }
 
-/* Screens */
-.shot { border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -30px rgba(0,0,0,.8); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
-.pair figure { margin: 0; }
-figcaption { margin-top: 16px; color: var(--muted); font-size: 16px; }
-figcaption strong { color: var(--text); font-weight: 600; display: block; margin-bottom: 2px; }
+/* Closing */
+.closing { text-align: center; margin: 130px 0 0; padding: 0 0 110px; }
+.closing svg.mark { display: block; width: 64px; height: 64px; margin: 0 auto 26px; filter: drop-shadow(0 0 26px rgba(139,92,255,.55)); }
+.closing p { color: var(--muted); margin: 14px 0 30px; }
 
-/* Refusals */
-.nots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border-radius: 18px; overflow: hidden; }
-.nots div { background: var(--bg); padding: 30px 30px 32px; }
-.nots h3 { font: 600 19px/1.25 var(--display); margin: 0 0 8px; letter-spacing: -.01em; }
-.nots p { margin: 0; color: var(--muted); }
-.nots .lamp { display: inline-block; width: 22px; height: 6px; border-radius: 3px; background: var(--lit); margin-bottom: 16px; }
-
-/* Safety rules */
-.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 40px; }
-.rules h3 { font-size: 17px; margin: 0 0 6px; }
-.rules p { margin: 0; color: var(--muted); font-size: 16px; }
-.rules code, .build code { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
-.rules code { color: var(--ghost); }
-
-/* Build */
-.build { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: start; }
-pre { margin: 0; padding: 24px 26px; background: var(--raise); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; }
-pre .c { color: #6B7186; }
-.build ul { padding-left: 20px; margin: 18px 0 0; color: var(--muted); }
-.build li + li { margin-top: 6px; }
-
-footer { border-top: 1px solid var(--line); padding: 36px 0 56px; color: var(--muted); font-size: 15px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+footer { border-top: 1px solid var(--line); padding: 30px 0 44px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
 footer a { color: var(--text); }
 
-@media (max-width: 860px) {
-  .hero, .build, .pair { grid-template-columns: 1fr; }
-  .hero { gap: 28px; padding-top: 44px; }
-  .rules { grid-template-columns: 1fr 1fr; }
-  .top nav a:not(:last-child) { display: none; }
-}
-@media (max-width: 560px) {
-  .nots, .rules { grid-template-columns: 1fr; }
-  section { padding: 72px 0; }
-  .film { border-radius: 14px; }
+@media (max-width: 760px) {
+  .film { margin-top: -10px; }
+  .pitch { margin-top: 0; }
+  .promises { grid-template-columns: 1fr; gap: 34px; margin-top: 72px; }
+  .product { margin-top: 64px; }
+  .closing { margin-top: 90px; padding-bottom: 80px; }
 }
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lit" x1="0" y1="50" x2="0" y2="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF7AD9"/><stop offset="1" stop-color="#8B5CFF"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 100 100">
+      <path fill="#A98BFF" fill-opacity=".3" d="M18 8H30A6 6 0 0 1 36 14V42.50A2.50 2.50 0 0 1 33.50 45H14.50A2.50 2.50 0 0 1 12 42.50V14A6 6 0 0 1 18 8ZM70 8H82A6 6 0 0 1 88 14V42.50A2.50 2.50 0 0 1 85.50 45H66.50A2.50 2.50 0 0 1 64 42.50V14A6 6 0 0 1 70 8Z"/>
+      <path fill="url(#lit)" d="M14.50 50H85.50A2.50 2.50 0 0 1 88 52.50V62H12V52.50A2.50 2.50 0 0 1 14.50 50ZM14.50 50H36V86A6 6 0 0 1 30 92H18A6 6 0 0 1 12 86V52.50A2.50 2.50 0 0 1 14.50 50ZM64 50H85.50A2.50 2.50 0 0 1 88 52.50V86A6 6 0 0 1 82 92H70A6 6 0 0 1 64 86V50Z"/>
+    </symbol>
+    <symbol id="gh" viewBox="0 0 24 24">
+      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/>
+    </symbol>
+  </defs>
+</svg>
+
 <header class="wrap top">
-  <a class="brand" href="/" aria-label="Headroom home">
-    <svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lit" x1="0" y1="50" x2="0" y2="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF7AD9"/><stop offset="1" stop-color="#8B5CFF"/></linearGradient></defs><path fill="#A98BFF" fill-opacity=".3" d="M18 8H30A6 6 0 0 1 36 14V42.50A2.50 2.50 0 0 1 33.50 45H14.50A2.50 2.50 0 0 1 12 42.50V14A6 6 0 0 1 18 8ZM70 8H82A6 6 0 0 1 88 14V42.50A2.50 2.50 0 0 1 85.50 45H66.50A2.50 2.50 0 0 1 64 42.50V14A6 6 0 0 1 70 8Z"/><path fill="url(#lit)" d="M14.50 50H85.50A2.50 2.50 0 0 1 88 52.50V62H12V52.50A2.50 2.50 0 0 1 14.50 50ZM14.50 50H36V86A6 6 0 0 1 30 92H18A6 6 0 0 1 12 86V52.50A2.50 2.50 0 0 1 14.50 50ZM64 50H85.50A2.50 2.50 0 0 1 88 52.50V86A6 6 0 0 1 82 92H70A6 6 0 0 1 64 86V50Z"/></svg>
+  <a class="brand" href="/" aria-label="Headroom">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg>
     Headroom
   </a>
-  <nav>
-    <a href="#refuses">What it won't do</a>
-    <a href="#safety">Safety</a>
-    <a href="https://github.com/klar-run/headroom">GitHub</a>
-  </nav>
+  <a class="link" href="https://github.com/klar-run/headroom">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gh"/></svg>
+    GitHub
+  </a>
 </header>
 
 <main>
-  <div class="wrap">
-    <div class="film">
-      <video id="film" muted playsinline preload="auto" poster="assets/brag.jpg" aria-label="Headroom's launch animation: the H logo builds from two level meters">
-        <source src="assets/brag.mp4" type="video/mp4">
-      </video>
-    </div>
-
-    <div class="hero">
-      <div>
-        <h1>A Mac cleaner that shows its work.</h1>
-      </div>
-      <div>
-        <p class="lede">Headroom measures your disk, memory and CPU with real numbers, tells you whether anything is actually wrong, and moves what it cleans to the Trash so you can put it back. Free and open source.</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/klar-run/headroom">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-            Get it on GitHub
-          </a>
-          <a class="btn quiet" href="#build">Build it yourself</a>
-        </div>
-        <p class="fine">For macOS 14 or later. Signed downloads are on the way; for now it builds from source with one command.</p>
-      </div>
-    </div>
+  <div class="film" id="film">
+    <video id="intro" muted playsinline preload="auto" poster="assets/intro-start.jpg"
+           aria-label="Headroom's logo builds from two level meters, then the name appears with the tagline: Space and speed, measured.">
+      <source src="assets/intro.mp4" type="video/mp4">
+    </video>
+    <button class="replay" id="replay" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      Replay
+    </button>
   </div>
 
-  <section id="measures">
-    <div class="wrap">
-      <div class="head">
-        <h2>It starts by measuring.</h2>
-        <p>Open Headroom and it tells you in one sentence whether anything is slowing your Mac down, with the numbers behind it. Most days the answer is no, and it says so.</p>
-      </div>
-      <img class="shot" src="assets/overview.jpg" width="1800" height="1159" alt="Headroom's Overview: 'Nothing is slowing this Mac down', with a segmented disk meter showing 209 GB available and cards for memory, swap, the busiest app and background items.">
+  <div class="wrap pitch">
+    <h1>A Mac cleaner that shows its work.</h1>
+    <p class="lede">Headroom measures your disk and memory with real numbers, fixes only what's actually wrong, and moves what it cleans to the Trash so you can put it back.</p>
+    <div class="actions">
+      <!-- Points at the newest GitHub release. Once releases ship a Headroom.dmg, this can become
+           https://github.com/klar-run/headroom/releases/latest/download/Headroom.dmg -->
+      <a class="btn primary" href="https://github.com/klar-run/headroom/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn quiet" href="https://github.com/klar-run/headroom">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gh"/></svg>
+        View source
+      </a>
     </div>
-  </section>
+    <p class="fine">Free and open source under the MIT licence, for macOS 14 or later. The first signed release is on its way; until then you can <a href="https://github.com/klar-run/headroom#build-and-run">build it from source</a> in one command.</p>
+  </div>
 
-  <section id="refuses">
-    <div class="wrap">
-      <div class="head">
-        <h2>What it won't do.</h2>
-        <p>Most cleaners sell a feeling. Headroom leaves out the tricks that make a Mac look cleaner without making it better.</p>
-      </div>
-      <div class="nots">
-        <div><span class="lamp"></span><h3>No health score</h3><p>You get gigabytes and percentages you can check against Activity Monitor and Finder, never a made-up grade.</p></div>
-        <div><span class="lamp"></span><h3>No "free up RAM" button</h3><p>Purging memory makes a Mac slower for a while. Headroom shows which app is using it, and measures what quitting that app actually freed.</p></div>
-        <div><span class="lamp"></span><h3>No permanent deletes by default</h3><p>Cleanups go to the Trash. History lists every one, and restores any item with a click until you choose to free the space.</p></div>
-        <div><span class="lamp"></span><h3>No accounts or tracking</h3><p>No sign-up, no analytics, and nothing is sent over the internet. What it measures stays on your Mac.</p></div>
-      </div>
-    </div>
-  </section>
+  <div class="wrap">
+    <section class="product" aria-label="The app">
+      <img class="shot" src="assets/overview.jpg" width="1800" height="1159" loading="lazy"
+           alt="Headroom's Overview: 'Nothing is slowing this Mac down', with a segmented disk meter showing 209 GB available, and cards for memory, swap, the busiest app and background items.">
+      <p>Open it and you get one sentence: is anything slowing this Mac down? Then the numbers behind the answer.</p>
+    </section>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="head">
-        <h2>Then it fixes only what's wrong.</h2>
-        <p>When your disk is fine, Headroom says cleaning will free space but won't make your Mac faster. When memory is fine, it says there's nothing to free.</p>
+    <section class="promises" aria-label="What Headroom promises">
+      <div>
+        <div class="lvl" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <h3>Measures first</h3>
+        <p>Real numbers for disk, memory, swap and CPU that you can check in Finder and Activity Monitor. No health score, no scare messages.</p>
       </div>
-      <div class="pair">
-        <figure>
-          <img class="shot" src="assets/memory.jpg" width="1800" height="1159" alt="Memory page: 10.73 GB in use of 17.18 GB, split into apps, compressed and available, with the apps using the most memory and a Quit button for each.">
-          <figcaption><strong>Memory, explained</strong>Pressure, compressed memory and swap, and the apps using the most. Quitting is the one reliable fix, so that's the one it offers.</figcaption>
-        </figure>
-        <figure>
-          <img class="shot" src="assets/cleanup.jpg" width="1800" height="1159" alt="Cleanup page: 26.8 MB can be removed safely, split into app caches and app logs, with each app listed and what removing its cache will cost.">
-          <figcaption><strong>Cleanup that tells you the cost</strong>App caches, logs, old crash reports and broken leftovers, each with what you'll notice after it's gone. Large Files finds your own big files too.</figcaption>
-        </figure>
+      <div>
+        <div class="lvl" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+        <h3>Fixes only what's wrong</h3>
+        <p>If your Mac is fine, Headroom says so. It never offers a "free up RAM" button, because purging memory makes a Mac slower.</p>
       </div>
-    </div>
-  </section>
+      <div>
+        <div class="lvl" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        <h3>Every cleanup can be undone</h3>
+        <p>Files go to the Trash, not into thin air. History puts any of them back with one click until you decide to free the space.</p>
+      </div>
+    </section>
 
-  <section id="safety">
-    <div class="wrap">
-      <div class="head">
-        <h2>How it stays safe.</h2>
-        <p>Every rule is in the source, and anything that deletes files has a test that runs it against a fake home folder.</p>
+    <section class="closing">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg>
+      <h2>Keep your headroom.</h2>
+      <p>No account, no tracking, nothing sent over the internet.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/klar-run/headroom/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download for Mac
+        </a>
       </div>
-      <div class="rules">
-        <div><h3>Allow-list only</h3><p>The scanner looks in a few fixed folders and offers only their direct children. Nothing else is ever a candidate.</p></div>
-        <div><h3>A path guard on every delete</h3><p>Each path is re-resolved, symlinks included, right before it's touched. A cache that links to <code>~/Documents</code> is refused.</p></div>
-        <div><h3>Checks at delete time</h3><p>Anything that changed since the scan, or belongs to an app that's open, is skipped. You can quit the app and it reopens afterwards.</p></div>
-        <div><h3>Undo by default</h3><p>Items go to the Trash and can be restored from History. Deleting permanently is a choice you make per cleanup.</p></div>
-        <div><h3>Honest results</h3><p>Freed space is the measured change in your disk's free space, not a sum of file sizes. When they differ, the result says why.</p></div>
-        <div><h3>Apps you protect</h3><p>Add any app in Settings and Headroom never touches its caches, logs or other files.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="build">
-    <div class="wrap build">
-      <div class="head" style="margin:0">
-        <h2>Build it yourself.</h2>
-        <p>You need macOS 14 or later and Xcode 16 or later.</p>
-        <ul>
-          <li>The app is ad-hoc signed for your own Mac.</li>
-          <li>Full Disk Access is optional. It's only needed to measure and empty the Trash.</li>
-        </ul>
-      </div>
-      <pre><code><span class="c"># Get the code</span>
-git clone https://github.com/klar-run/headroom.git
-cd headroom
-
-<span class="c"># Run the tests, then build the app</span>
-swift test
-scripts/build-app.sh
-
-open build/Headroom.app</code></pre>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>
 
 <footer>
   <div class="wrap">
     <span>Headroom is free software under the <a href="https://github.com/klar-run/headroom/blob/main/LICENSE">MIT licence</a>. Made by <a href="https://klar.run">Klar</a>.</span>
-    <span>Type set in <a href="https://github.com/github/hubot-sans">Hubot Sans</a>.</span>
+    <a href="https://github.com/klar-run/headroom">github.com/klar-run/headroom</a>
   </div>
 </footer>
 
 <script>
-  // The film plays once, ending on the logo. Reduced Motion keeps the poster.
+  // The intro plays once and rests on the logo. Reduced Motion shows the logo straight away.
   const film = document.getElementById("film");
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    film.play().catch(() => {});
+  const intro = document.getElementById("intro");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    intro.poster = "assets/intro-end.jpg";
+    intro.preload = "none";
+  } else {
+    intro.play().catch(() => { intro.poster = "assets/intro-end.jpg"; });
   }
+  intro.addEventListener("ended", () => film.classList.add("ended"));
+  document.getElementById("replay").addEventListener("click", () => {
+    film.classList.remove("ended");
+    intro.currentTime = 0;
+    intro.play();
+  });
 </script>
 </body>
 </html>
