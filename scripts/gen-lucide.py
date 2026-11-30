@@ -21,7 +21,7 @@ ICONS = [
     "triangle-alert", "circle-arrow-down", "file-cog", "file", "refresh-cw", "search", "cloud",
     "arrow-left-right", "shrink", "activity", "layers", "chevron-right", "circle-check",
     "circle-alert", "square-terminal", "folder-open", "copy", "settings", "trash", "files",
-    "app-window", "gauge-circle", "circle-check-big", "plus",
+    "app-window", "gauge-circle", "circle-check-big", "plus", "globe", "code",
 ]
 
 NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")

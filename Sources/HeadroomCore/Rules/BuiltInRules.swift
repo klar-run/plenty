@@ -21,11 +21,11 @@ enum BuiltInRules {
         "com.spotify.client", "Spotify",
         "Homebrew", "pip", "pnpm", "Yarn", "CocoaPods", "org.swift.swiftpm",
         "node-gyp", "pypoetry", "ms-playwright*",
-        "app.headroom.mac"
+        "ee.qtech.headroom", "app.headroom.mac"
       ],
 
       "logExclusions": [
-        "DiagnosticReports", "CrashReporter", "com.apple.*", "app.headroom.mac", "Headroom"
+        "DiagnosticReports", "CrashReporter", "com.apple.*", "ee.qtech.headroom", "app.headroom.mac", "Headroom"
       ],
 
       "appAliases": {

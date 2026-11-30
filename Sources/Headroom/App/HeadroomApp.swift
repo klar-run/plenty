@@ -27,6 +27,11 @@ struct HeadroomApp: App {
         .commands {
             AboutCommand()
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .help) {
+                Link("\(Brand.name) Website", destination: Brand.website)
+                Link("Source Code on GitHub", destination: Brand.source)
+                Link("Report a Problem…", destination: Brand.source.appendingPathComponent("issues/new"))
+            }
             CommandGroup(replacing: .sidebar) {
                 Button(model.columns == .detailOnly ? "Show Sidebar" : "Hide Sidebar") { model.toggleSidebar() }
                     .keyboardShortcut("s", modifiers: [.control, .command])
@@ -59,6 +64,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 enum Brand {
     static let name = "Headroom"
     static let tagline = "Space and speed, measured."
+    static let website = URL(string: "https://headroom.klar.run")!
+    static let source = URL(string: "https://github.com/klar-run/headroom")!
+    static let maker = "Qtech.ee"
+    static let makerURL = URL(string: "https://qtech.ee")!
+    /// "0.1.0", from Info.plist. Debug runs outside the app bundle say "dev".
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+    }
     /// Headroom Teal. Used sparingly: tint, primary actions, the app icon.
     static let tint = Palette.teal
 }

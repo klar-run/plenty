@@ -287,7 +287,7 @@ private struct AboutSettings: View {
             Text(Brand.tagline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 18) {
-                label("Version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
+                label("Version", Brand.version)
                 Rectangle().fill(.primary.opacity(0.12)).frame(width: 1, height: 28)
                 label("Safety rules", "v\(Rules.builtIn.version)")
             }
@@ -300,6 +300,21 @@ private struct AboutSettings: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 380)
+            HStack(spacing: 10) {
+                TintedButton(title: "headroom.klar.run", icon: "globe", color: PageTheme.memory.primary) {
+                    NSWorkspace.shared.open(Brand.website)
+                }
+                TintedButton(title: "Source code", icon: "code", color: PageTheme.memory.primary) {
+                    NSWorkspace.shared.open(Brand.source)
+                }
+            }
+            .padding(.top, 4)
+            HStack(spacing: 4) {
+                Text("Free and open source under the MIT licence. Made by")
+                Link(Brand.maker, destination: Brand.makerURL)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 6)

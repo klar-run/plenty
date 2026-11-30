@@ -9,7 +9,7 @@ wrong, and can undo what it removes.
 - Brand: [BRAND.md](BRAND.md)
 - Research on how CleanMyMac cleans safely: [research/cleanmymac-safe-cleaning.md](research/cleanmymac-safe-cleaning.md)
 
-## Status: v0.1 (PRD milestone M1)
+## Status: version 0.1.0 (PRD milestone M1)
 
 | PRD feature | State |
 |---|---|
@@ -36,6 +36,13 @@ open build/Headroom.app
 
 During development you can also run `swift run Headroom`. In debug builds,
 `HEADROOM_ROUTE=cleanup` opens straight into a (read-only) scan.
+
+## Releasing
+
+The version lives in `Resources/Info.plist` (`CFBundleShortVersionString`) and shows in
+Headroom → About Headroom. `scripts/release.sh` builds for Apple silicon and Intel, signs with
+the Developer ID, notarizes and staples `build/Headroom.dmg`; the steps are at the top of the
+script. Then publish it with `gh release create`.
 
 ## How it stays safe
 
@@ -66,7 +73,8 @@ During development you can also run `swift run Headroom`. In debug builds,
   (no privileged helper yet).
 - **Disk thresholds are heuristics** (below 20 GB, or 10% on small disks) until the PRD §12
   benchmarks are done.
-- Not notarized: the build is ad-hoc signed for local use.
+- `scripts/build-app.sh` makes an ad-hoc signed build for local use. Releases are signed and
+  notarized by `scripts/release.sh`.
 
 ## Layout
 

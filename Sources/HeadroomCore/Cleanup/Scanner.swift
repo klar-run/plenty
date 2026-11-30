@@ -8,7 +8,7 @@ public final class Scanner: @unchecked Sendable {
     public let home: URL
     private let pathGuard: PathGuard
     private let fm = FileManager.default
-    private let ownBundleID = Bundle.main.bundleIdentifier ?? "app.headroom.mac"
+    private let ownBundleID = Bundle.main.bundleIdentifier ?? "ee.qtech.headroom"
 
     public init(rules: Rules = .builtIn, home: URL = URL(fileURLWithPath: NSHomeDirectory())) {
         self.rules = rules

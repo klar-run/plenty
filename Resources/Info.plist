@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Headroom</string>
 	<key>CFBundleIdentifier</key>
-	<string>app.headroom.mac</string>
+	<string>ee.qtech.headroom</string>
 	<key>CFBundleExecutable</key>
 	<string>Headroom</string>
 	<key>CFBundlePackageType</key>
@@ -31,6 +31,6 @@
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>Headroom lists large files so you can decide whether to keep them. Nothing is removed without your choice.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Headroom. Space and speed, measured.</string>
+	<string>© 2026 Qtech.ee. Free and open source under the MIT licence.</string>
 </dict>
 </plist>
