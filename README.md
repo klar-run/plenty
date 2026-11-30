@@ -60,8 +60,7 @@ without making it better:
 - **History:** every cleanup, with Restore, and the Trash size with Empty Trash.
 - **Never clean these apps:** pick apps in Settings and Headroom leaves their files alone.
 
-Found a problem? Email [hello@qtech.ee](mailto:hello@qtech.ee) or
-[open an issue](https://github.com/klar-run/headroom/issues/new).
+Found a problem? [Open an issue](https://github.com/klar-run/headroom/issues/new).
 
 ## How it stays safe
 
