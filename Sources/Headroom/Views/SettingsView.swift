@@ -312,6 +312,7 @@ private struct AboutSettings: View {
             HStack(spacing: 4) {
                 Text("Free and open source under the MIT licence. Made by")
                 Link(Brand.maker, destination: Brand.makerURL)
+                    .foregroundStyle(PageTheme.memory.primary)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
