@@ -39,10 +39,9 @@ During development you can also run `swift run Headroom`. In debug builds,
 
 ## Releasing
 
-The version lives in `Resources/Info.plist` (`CFBundleShortVersionString`) and shows in
-Headroom → About Headroom. `scripts/release.sh` builds for Apple silicon and Intel, signs with
-the Developer ID, notarizes and staples `build/Headroom.dmg`; the steps are at the top of the
-script. Then publish it with `gh release create`.
+The version lives in `Resources/Info.plist` and shows in Headroom → About Headroom.
+[docs/RELEASING.md](docs/RELEASING.md) has the full steps: setting up a Mac (including another
+Mac), building, notarizing, publishing on GitHub and updating the website.
 
 ## How it stays safe
 

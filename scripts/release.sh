@@ -1,15 +1,7 @@
 #!/bin/bash
 # Builds a signed, notarized build/Headroom.dmg for a GitHub release.
 #
-# One-time setup (stores your Apple ID app-specific password in the Keychain):
-#   xcrun notarytool store-credentials headroom-notary --apple-id <your Apple ID> --team-id Q7Y7BNH2BT
-#
-# Release steps:
-#   1. Bump CFBundleShortVersionString (and CFBundleVersion) in Resources/Info.plist.
-#   2. scripts/release.sh
-#   3. gh release create v<version> build/Headroom.dmg --title "Headroom <version>" --notes-file <notes>
-#
-# The website's Download button points at releases/latest, so it picks up the new release.
+# Full steps, including setting up another Mac: docs/RELEASING.md
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
