@@ -65,7 +65,7 @@ git clone git@github.com:klar-run/plenty.git
 git clone git@gitlab.com:salehy/plenty-site.git
 cd plenty-site
 npx vercel login
-npx vercel link --project plenty-site --scope salehys-projects
+npx vercel link --project headroom-site --scope salehys-projects   # the Vercel project keeps its old name
 ```
 
 ## Making a release
@@ -114,6 +114,15 @@ Vercel → Account Settings → Authentication, then run `npx vercel git connect
 
 1. Download from https://plenty.klar.run, open the disk image and drag Plenty to Applications.
 2. It opens without a Gatekeeper warning, and Plenty → About Plenty shows the new version.
+
+## Planned for the next release
+
+- **A designed install window.** Today the disk image opens as a plain Finder window with the
+  app and an Applications shortcut. Give it the usual drag-to-install layout: a background
+  image in the brand style with an arrow and "Drag Plenty to Applications", the two icons
+  placed on either side, a fixed window size, and hidden toolbar and sidebar. Build it in
+  `scripts/release.sh` (a writable image, set the background and icon positions with Finder,
+  then convert to the compressed read-only image).
 
 ## Choosing the version number
 
