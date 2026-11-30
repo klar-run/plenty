@@ -27,7 +27,7 @@ wrong, and can undo what it removes.
 Requires macOS 14+ and Xcode 16+ (Swift 6 toolchain).
 
 ```sh
-swift test                 # safety tests (path guard, scanner, cleaner, diagnosis)
+swift test                 # safety, Trash and layout tests
 scripts/build-app.sh       # → build/Headroom.app (ad-hoc signed)
 open build/Headroom.app
 ```
@@ -75,6 +75,18 @@ Sources/HeadroomCore/      No UI. Everything that measures or touches files.
   Cleanup/                 Scanner, Cleaner (delete/restore/purge), history store
   Diagnosis/               Findings with evidence, no scores
 Sources/Headroom/          SwiftUI app (Overview, Cleanup, History, Settings)
-Tests/HeadroomCoreTests/   Safety tests
+Tests/HeadroomCoreTests/   Safety tests (path guard, scanner, cleaner, Trash)
+Tests/HeadroomAppTests/    Layout tests for the app
 scripts/                   build-app.sh, make-icon.sh/.swift
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. Anything that deletes files needs a test in
+`Tests/HeadroomCoreTests` that runs it against a fake home folder (see `FakeHome` in
+`SafetyTests.swift`).
+
+## License
+
+[MIT](LICENSE). Hubot Sans and Lucide icons keep their own licences; see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
