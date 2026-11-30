@@ -1,5 +1,7 @@
 # Headroom
 
+[headroom.klar.run](https://headroom.klar.run)
+
 *Space and speed, measured.* A Mac cleaner that measures first, fixes only what's actually
 wrong, and can undo what it removes.
 
@@ -78,6 +80,7 @@ Sources/Headroom/          SwiftUI app (Overview, Cleanup, History, Settings)
 Tests/HeadroomCoreTests/   Safety tests (path guard, scanner, cleaner, Trash)
 Tests/HeadroomAppTests/    Layout tests for the app
 scripts/                   build-app.sh, make-icon.sh/.swift
+site/                      The website (headroom.klar.run), deployed by GitHub Pages
 ```
 
 ## Contributing
