@@ -9,7 +9,7 @@ Download buttons always fetch the newest one:
 
 ## Setting up a Mac (once per Mac)
 
-Any Mac works, as long as it has these five things.
+Any Mac works, as long as it has these six things.
 
 ### 1. Xcode
 
@@ -59,7 +59,22 @@ gh auth login                  # an account that can push to klar-run
 git clone git@github.com:klar-run/plenty.git
 ```
 
-### 5. The website (only if you'll update it from this Mac)
+### 5. Finder control (for the install window)
+
+`release.sh` asks Finder to lay out the disk image's window (background, icon positions,
+window size). macOS must allow the app you run it from to control Finder. Run once:
+
+```sh
+osascript -e 'tell application "Finder" to get name of startup disk'
+```
+
+Click **Allow** if asked. If it fails with `-1743`, turn it on in System Settings → Privacy &
+Security → Automation → your terminal app → Finder.
+
+The window's background is drawn by `scripts/make-dmg-background.swift`; its layout (660×400,
+icons at 170 and 490) must match the Finder step in `release.sh`.
+
+### 6. The website (only if you'll update it from this Mac)
 
 ```sh
 git clone git@gitlab.com:salehy/plenty-site.git
@@ -133,15 +148,6 @@ Vercel → Account Settings → Authentication, then run `npx vercel git connect
 1. Download from https://plenty.klar.run, open the disk image and drag Plenty to Applications.
 2. It opens without a Gatekeeper warning, and Plenty → About Plenty shows the new version.
 
-## Planned for the next release
-
-- **A designed install window.** Today the disk image opens as a plain Finder window with the
-  app and an Applications shortcut. Give it the usual drag-to-install layout: a background
-  image in the brand style with an arrow and "Drag Plenty to Applications", the two icons
-  placed on either side, a fixed window size, and hidden toolbar and sidebar. Build it in
-  `scripts/release.sh` (a writable image, set the background and icon positions with Finder,
-  then convert to the compressed read-only image).
-
 ## Choosing the version number
 
 - **0.1.0 → 0.1.1** for fixes only.
@@ -156,4 +162,5 @@ Vercel → Account Settings → Authentication, then run `npx vercel git connect
 | `no identity found` or `The specified item could not be found in the keychain` | The certificate or its private key is missing: setup step 2. |
 | Notarization status `Invalid` | `xcrun notarytool log <submission id> --keychain-profile headroom-notary` shows why. |
 | `Your cache folder contains root-owned files` (npx) | `sudo chown -R $(id -u):$(id -g) ~/.npm` |
+| `Not authorized to send Apple events to Finder (-1743)` | Do setup step 5 on this Mac. |
 | `gh release create` says the tag exists | That version was already released: set a new version. |
