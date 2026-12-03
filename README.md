@@ -45,7 +45,8 @@ without making it better:
 - **Fixes only what's wrong.** If your disk and memory are fine, it says so, and says that
   cleaning won't make your Mac faster.
 - **Undo by default.** Cleanups go to the Trash, and History restores any item with one click.
-- **Private.** No account, no analytics, and nothing is sent over the internet.
+- **Private.** No account and no analytics. The only time Plenty goes online is to ask GitHub
+  whether a new version is out (daily by default; weekly or never in Settings → General).
 
 ## What it does
 
@@ -59,6 +60,8 @@ without making it better:
 - **Large Files:** your own files over 100 MB, with Quick Look, Show in Finder and Move to Trash.
 - **History:** every cleanup, with Restore, and the Trash size with Empty Trash.
 - **Never clean these apps:** pick apps in Settings and Plenty leaves their files alone.
+- **Updates:** when a new version is out, Plenty says so in the sidebar, with its release notes
+  and a Download button. Plenty → Check for Updates… checks at once.
 
 Found a problem? [Open an issue](https://github.com/klar-run/plenty/issues/new).
 

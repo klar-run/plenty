@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Updater.self) private var updater
     @AppStorage("playIntro") private var playIntro = true
     @State private var showIntro = IntroGate.shouldShowAtLaunch
     @AppStorage("welcomed") private var welcomed = false
@@ -63,6 +64,13 @@ struct ContentView: View {
         )) {
             WelcomeSheet { welcomed = true }
         }
+        .sheet(isPresented: Binding(
+            get: { updater.isShowingSheet && !introVisible && (welcomed || !IntroGate.showsWelcome) },
+            set: { if !$0 { updater.dismissSheet() } }
+        )) {
+            UpdateSheet()
+                .environment(updater)
+        }
         .onChange(of: model.introReplay) {
             replaying = true
             showIntro = true
@@ -72,6 +80,7 @@ struct ContentView: View {
             // PLENTY_SETTINGS=<tab> opens Settings on that tab (general, cleanup, privacy, about).
             if ProcessInfo.processInfo.environment["PLENTY_SETTINGS"] != nil { openSettings() }
             #endif
+            updater.start()
             await model.start()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -103,6 +112,7 @@ struct ContentView: View {
 /// state of the Mac without opening anything.
 private struct SidebarRail: View {
     @Environment(AppModel.self) private var model
+    @Environment(Updater.self) private var updater
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -121,8 +131,12 @@ private struct SidebarRail: View {
                 .padding(.horizontal, 10)
             }
             .scrollIndicators(.never)
+            if let release = updater.available {
+                UpdateHint(release: release)
+            }
             if !model.hasFullDiskAccess { FullDiskAccessHint() }
         }
+        .animation(.snappy(duration: 0.3), value: updater.available?.version)
     }
 
     private func group(_ title: String?, _ routes: [(Route, KeyEquivalent)]) -> some View {

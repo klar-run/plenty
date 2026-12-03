@@ -92,6 +92,23 @@ gh release create v0.1.1 build/Plenty.dmg --title "Plenty 0.1.1" --notes-file do
 `release.sh` prints the disk image's SHA-256 at the end. Put it at the bottom of the release
 notes, as 0.1.0 does (`gh release edit v0.1.1 --notes-file …` after adding it).
 
+### How users hear about it
+
+Plenty 0.3.0 and later ask GitHub for the latest release (`releases/latest`) once a day, and
+show "Plenty x.y.z is out" in the sidebar with the release notes and a Download button. For
+that to work:
+
+- **Tag `vX.Y.Z`** and keep it numeric (`v0.3.1`, not `v0.3.1-fix`): it's compared with the
+  app's version part by part.
+- **Name the asset `Plenty.dmg`.** Download fetches it directly.
+- **Don't publish it as a draft or pre-release** until it should reach everyone. GitHub's
+  "latest" skips both, so a pre-release is a safe way to test the download first.
+- **The release notes are what users see in the app.** Headings, bullets and **bold** show; the
+  `SHA-256` line is left out there.
+
+To see the update UI without publishing anything:
+`PLENTY_UPDATE=9.9.9 PLENTY_UPDATE_SHEET=1 swift run Plenty`.
+
 ### Update Homebrew
 
 In `homebrew-tap/Casks/plenty.rb` (https://github.com/klar-run/homebrew-tap), set
@@ -99,8 +116,9 @@ In `homebrew-tap/Casks/plenty.rb` (https://github.com/klar-run/homebrew-tap), se
 
 ### Update the website
 
-In `plenty-site/index.html`, search for `Version` and change the two version mentions and the
-release-notes link. Then:
+Nothing to do for the version: the page reads the newest release from GitHub (cached for a day
+per visitor). The version written in `plenty-site/index.html` is only the fallback when GitHub
+can't be reached, so update it when convenient (search for `data-latest-version`), then:
 
 ```sh
 git commit -am "Plenty 0.1.1" && git push

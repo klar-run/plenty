@@ -6,6 +6,7 @@ import SwiftUI
 struct PlentyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
+    @State private var updater = Updater()
 
     init() {
         BrandFont.register()
@@ -19,6 +20,7 @@ struct PlentyApp: App {
         Window(Brand.name, id: "main") {
             ContentView()
                 .environment(model)
+                .environment(updater)
                 .frame(minWidth: 860, minHeight: 580)
                 .tint(Brand.tint)
         }
@@ -26,6 +28,10 @@ struct PlentyApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             AboutCommand()
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { updater.checkNow() }
+                    .disabled(updater.isChecking)
+            }
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .help) {
                 Link("\(Brand.name) Website", destination: Brand.website)
@@ -52,6 +58,7 @@ struct PlentyApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(updater)
                 .tint(Brand.tint)
         }
     }
