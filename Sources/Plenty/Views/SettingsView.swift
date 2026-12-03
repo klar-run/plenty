@@ -142,6 +142,13 @@ private struct GeneralSettings: View {
     @AppStorage("introSound") private var introSound = true
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            introCard
+            UpdateSettings()
+        }
+    }
+
+    private var introCard: some View {
         SettingsCard(footer: "Click or press any key to skip the intro. It never plays when Reduce Motion is on.") {
             SettingRow(title: "Play intro when Plenty opens", detail: "A short animation of the logo.") {
                 Toggle("", isOn: $playIntro).toggleStyle(.switch).labelsHidden()
@@ -160,6 +167,50 @@ private struct GeneralSettings: View {
                 }
             }
         }
+    }
+}
+
+private struct UpdateSettings: View {
+    @Environment(Updater.self) private var updater
+
+    var body: some View {
+        @Bindable var updater = updater
+
+        SettingsCard(footer: "To check, Plenty asks GitHub for the newest release. It sends nothing about you or this Mac.") {
+            SettingRow(title: "Check for updates", detail: lastChecked) {
+                Picker("", selection: $updater.frequency) {
+                    ForEach(UpdateFrequency.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            RowDivider()
+            SettingRow(title: status.title, detail: status.detail) {
+                if updater.available != nil {
+                    TintedButton(title: "Download", icon: "circle-arrow-down", color: PageTheme.memory.primary) {
+                        updater.download()
+                    }
+                } else if updater.isChecking {
+                    ProgressView().controlSize(.small)
+                } else {
+                    TintedButton(title: "Check Now", icon: "refresh-cw", color: PageTheme.memory.primary) {
+                        updater.checkNow()
+                    }
+                }
+            }
+        }
+    }
+
+    private var lastChecked: String {
+        guard let date = updater.lastChecked else { return "Not checked yet." }
+        return "Last checked " + date.formatted(.relative(presentation: .named)) + "."
+    }
+
+    private var status: (title: String, detail: String?) {
+        if let release = updater.available {
+            return ("Plenty \(release.version) is available", "You have \(updater.currentVersion).")
+        }
+        return ("Plenty \(updater.currentVersion)", updater.isChecking ? "Checking…" : nil)
     }
 }
 
@@ -264,7 +315,7 @@ private struct PrivacySettings: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Your data stays on this Mac")
                             .font(.headline)
-                        Text("Plenty has no accounts, no analytics and no tracking, and it never sends anything over the internet. Everything it measures and every cleanup stays on this Mac.")
+                        Text("Plenty has no accounts, no analytics and no tracking. Everything it measures and every cleanup stays on this Mac. The only time it goes online is to ask GitHub whether a new version is out, which you can turn off in General.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

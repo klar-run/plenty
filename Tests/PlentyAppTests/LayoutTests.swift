@@ -28,3 +28,26 @@ import Testing
         #expect(size.height == twoLines, "got \(size)")
     }
 }
+
+@Suite struct ReleaseNotesTests {
+    @Test func splitsHeadingsBulletsAndParagraphs() {
+        let notes = """
+        **Plenty tells you about updates.** Once a day
+        it checks.
+
+        ## What's new
+
+        - **Update notices.** In the sidebar.
+        - Settings → General
+          picks how often.
+
+        SHA-256 of `Plenty.dmg`: `abc`
+        """
+        #expect(ReleaseNotes.blocks(notes) == [
+            .paragraph("**Plenty tells you about updates.** Once a day it checks."),
+            .heading("What's new"),
+            .bullet("**Update notices.** In the sidebar."),
+            .bullet("Settings → General picks how often."),
+        ])
+    }
+}
